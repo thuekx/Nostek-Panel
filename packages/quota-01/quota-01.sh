@@ -47,10 +47,22 @@ case "$MODE" in PREFLIGHT|APPLY|VERIFY|REVERT) ;; *) refuse "mode must be PREFLI
 [ "$ACK" = "$STEP" ] || refuse "--ack $STEP is required"
 [ -n "$EXPECT_IP" ] && [ -n "$EXPECT_HOST" ] || refuse "--expect-ip and --expect-host are required"
 [ "$(id -u)" = 0 ] || refuse "run with sudo"
-if [ "$(hostname)" != "$EXPECT_HOST" ] || ! hostname -I 2>/dev/null | tr ' ' '\n' | grep -qxF "$EXPECT_IP"; then
-  msg="❌ WRONG HOST: this is $(hostname) — run $STEP on $EXPECT_HOST ($EXPECT_IP); nothing done"
-  echo "$msg"; echo "RESULT $STEP $MODE WRONG_HOST"; exit 4
-fi
+wrong_host() {
+  echo "❌ WRONG HOST: this is $(hostname) — run $STEP on $EXPECT_HOST ($EXPECT_IP); nothing done"
+  echo "RESULT $STEP $MODE WRONG_HOST"; exit 4
+}
+# the address may be on an interface, or only the public address of a server behind the provider's NAT
+host_is_expected() {
+  [ "$(hostname)" = "$EXPECT_HOST" ] || wrong_host
+  if hostname -I 2>/dev/null | tr ' ' '\n' | grep -qxF "$EXPECT_IP"; then return 0; fi
+  local url pub
+  for url in https://api.ipify.org https://ifconfig.me/ip; do
+    pub="$(curl -fsS --max-time 6 "$url" 2>/dev/null | tr -d '[:space:]')"
+    if [ -n "$pub" ]; then [ "$pub" = "$EXPECT_IP" ] || wrong_host; info "host address $EXPECT_IP is the public address (NAT)"; return 0; fi
+  done
+  refuse "cannot prove the host address (not on an interface, public address lookup failed)"
+}
+host_is_expected
 
 ROOT_DEV="$(findmnt -no SOURCE /)"
 ROOT_FS="$(findmnt -no FSTYPE /)"

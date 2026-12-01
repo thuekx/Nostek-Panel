@@ -16,7 +16,12 @@ ok() { if eval "$2"; then echo "ok   $1"; PASSES=$((PASSES+1)); else echo "FAIL 
 echo "nostek-panel" > "$STUB/host"; echo "has_journal ext_attr dir_index extent metadata_csum" > "$STUB/features"; echo 256 > "$STUB/isize"
 cat > "$STUB/hostname" <<'EOF'
 #!/bin/sh
-[ "${1:-}" = -I ] && { echo "10.0.0.5 203.0.113.7 "; exit 0; }; cat "$STUBDIR/host"
+[ "${1:-}" = -I ] && { cat "$STUBDIR/ips"; exit 0; }; cat "$STUBDIR/host"
+EOF
+echo "10.0.0.5 203.0.113.7 " > "$STUB/ips"
+cat > "$STUB/curl" <<'EOF'
+#!/bin/sh
+echo "curl $*" >> "$STUBDIR/calls"; [ -f "$STUBDIR/public" ] || exit 7; cat "$STUBDIR/public"
 EOF
 cat > "$STUB/findmnt" <<'EOF'
 #!/bin/sh
@@ -76,6 +81,14 @@ OUT="$(bash "$SRC" PREFLIGHT --ack QUOTA-01 --expect-ip 203.0.113.7 --expect-hos
 ok "wrong host: nothing done" '[ "$RC" = 4 ] && grep -q "RESULT QUOTA-01 PREFLIGHT WRONG_HOST" <<<"$OUT"'
 OUT="$(bash "$SRC" APPLY --expect-ip 203.0.113.7 --expect-host nostek-panel 2>&1)"; RC=$?
 ok "no --ack: refused" '[ "$RC" = 3 ]'
+# behind the provider's NAT the address is only the public one
+echo "10.0.0.5 " > "$STUB/ips"; echo 203.0.113.7 > "$STUB/public"; run PREFLIGHT
+ok "NAT: public address matches" '[ "$RC" = 0 ] && grep -q "public address (NAT)" <<<"$OUT" && grep -q "RESULT QUOTA-01 PREFLIGHT PASS" <<<"$OUT"'
+echo 198.51.100.9 > "$STUB/public"; run PREFLIGHT
+ok "NAT: another public address is the wrong host" '[ "$RC" = 4 ] && grep -q "WRONG_HOST" <<<"$OUT"'
+rm -f "$STUB/public"; run PREFLIGHT
+ok "NAT: no public address lookup: refused" '[ "$RC" = 3 ] && grep -q "cannot prove the host address" <<<"$OUT"'
+echo "10.0.0.5 203.0.113.7 " > "$STUB/ips"
 
 # --- PREFLIGHT
 run PREFLIGHT
