@@ -1,6 +1,6 @@
 # GRP-01 — Website groups
 
-Status: BUILT 2026-11-28 (v1.54.0). Roadmap slot 15m.
+Status: LIVE 2026-12-02 00:06 WIB (v1.54.0, installed with v1.55.0 from Settings → Update). Roadmap slot 15m.
 
 ## Why
 A program built on the panel (EXT-01) may give several websites to one person. Each website already has its own
