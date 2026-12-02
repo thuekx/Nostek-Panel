@@ -16,6 +16,8 @@ only (`panel/ext`), for programs that build on the panel.
 - **Settings → Update** now also shows a release published minutes ago. GitHub's release list can lag behind a new
   release for a while; the panel now also asks GitHub for the latest release and adds it when the list does not
   have it yet.
+- **Check again** on Settings → Update showed "The agent did not answer": the agent refused the request for a fresh
+  release list. It now takes it.
 
 ## [1.57.0] — 2026-12-02
 
