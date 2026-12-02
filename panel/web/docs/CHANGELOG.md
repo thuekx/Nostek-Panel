@@ -3,6 +3,17 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.57.0] — 2026-12-02
+
+### Added
+- **Act as another user** (ACT-01), for programs built on the panel (`panel/ext`: `Host.ActAs`): an admin signed in
+  with two-factor login can open the panel as a user that is not an admin, to see what that user sees and help.
+  - Every page shows "You are acting as … (admin …)" with **Return to my account**.
+  - Everything done meanwhile is in the audit log under the user and names the admin; starting and ending are
+    logged under the admin.
+  - The user's password, passkeys and two-factor login cannot be changed while acting.
+  - It ends after one hour, or when the admin is locked or removed. The panel itself does not offer it.
+
 ## [1.56.0] — 2026-12-02
 
 ### Added

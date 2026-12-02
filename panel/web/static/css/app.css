@@ -58,6 +58,7 @@ button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8p
 .err{background:rgba(255,107,122,.1);border:1px solid rgba(255,107,122,.35);color:var(--err-ink);padding:10px 12px;border-radius:12px;margin:0 0 6px}
 .banner{padding:12px 14px;border-radius:12px;margin:0 0 16px}
 .banner.warn{background:rgba(245,184,74,.1);border:1px solid rgba(245,184,74,.35);color:var(--warn-ink)}
+.act-banner form{display:inline;margin-left:8px}
 .banner.ok{background:rgba(var(--ok-rgb),.1);border:1px solid rgba(var(--ok-rgb),.35);color:var(--ok-ink)}
 .qr{display:flex;justify-content:center;margin:10px 0}
 .qr img{background:#fff;padding:10px;border-radius:14px}

@@ -31,6 +31,7 @@ var accountPages = []string{
 	"GET /profile", "POST /profile/appearance", "POST /profile/password", "POST /profile/passkeys/begin",
 	"POST /profile/passkeys/finish", "POST /profile/passkeys/delete",
 	"GET /help", "GET /help/changelog", "GET /help/{slug}", "GET /sites",
+	"POST /act/return", // ACT-01: an acting admin goes back to its own account
 }
 
 // jobPages are a job's pages: a user that is not an admin sees only the jobs it started.

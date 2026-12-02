@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/thuekx/docker-panel-VPS/panel/ext"
 	"github.com/thuekx/docker-panel-VPS/panel/internal/auth"
@@ -69,6 +70,18 @@ func (x *testExt) extensions() ext.Extensions {
 					return
 				}
 				fmt.Fprintf(w, "id=%d link=%s", id, link)
+			}},
+			{Pattern: "POST /act", Handler: func(w http.ResponseWriter, r *http.Request) {
+				id, _ := strconv.ParseInt(r.PostForm.Get("id"), 10, 64)
+				if err := x.host.ActAs(w, r, id); err != nil {
+					http.Error(w, err.Error(), 422)
+					return
+				}
+				http.Redirect(w, r, "/", http.StatusSeeOther)
+			}},
+			{Pattern: "POST /note", Handler: func(w http.ResponseWriter, r *http.Request) {
+				x.host.Audit(r, "note", "hello")
+				w.Write([]byte("ok"))
 			}},
 			{Pattern: "POST /lock", Handler: func(w http.ResponseWriter, r *http.Request) {
 				id, _ := strconv.ParseInt(r.PostForm.Get("id"), 10, 64)
@@ -358,4 +371,97 @@ POST /v1/groups/a1/delete`
 	if got != want {
 		t.Errorf("agent calls:\n%s\nwant\n%s", got, want)
 	}
+}
+
+func TestExtensionActAs(t *testing.T) {
+	e := newEnv(t)
+	e.withAgent()
+	x := &testExt{}
+	if err := e.srv.SetExtensions(x.extensions()); err != nil {
+		t.Fatal(err)
+	}
+	e.setupAdmin(e.c, "admin@example.test")
+	_, out, _ := e.post(e.c, "/x/hm/make", url.Values{"email": {"cust@example.test"}, "role": {"customer"}}, "/x/hm/hello")
+	m := regexp.MustCompile(`id=(\d+) link=(/reveal/\S+)`).FindStringSubmatch(out)
+	if m == nil {
+		t.Fatalf("make user: %s", out)
+	}
+	cust := e.client()
+	e.signInNew(cust, "cust@example.test", m[2])
+	admin, _ := e.st.UserByEmail("admin@example.test")
+
+	// refused: an admin, an unknown user
+	for _, id := range []string{strconv.FormatInt(admin.ID, 10), "9999"} {
+		if code, _, _ := e.post(e.c, "/x/hm/act", url.Values{"id": {id}}, "/x/hm/hello"); code != 422 {
+			t.Errorf("act as %s: %d", id, code)
+		}
+	}
+	// the user itself cannot act as anyone
+	if code, _, _ := e.post(cust, "/x/hm/act", url.Values{"id": {m[1]}}, "/"); code == 303 {
+		t.Errorf("a customer acts: %d", code)
+	}
+
+	// the admin acts as the customer: the customer's view with a banner, admin pages answer 404
+	if code, _, h := e.post(e.c, "/x/hm/act", url.Values{"id": {m[1]}}, "/x/hm/hello"); code != 303 || h.Get("Location") != "/" {
+		t.Fatalf("act: %d %s", code, h.Get("Location"))
+	}
+	code, body, _ := e.get(e.c, "/sites")
+	if code != 200 || !strings.Contains(body, "You are acting as cust@example.test (admin admin@example.test)") || !strings.Contains(body, `action="/act/return"`) {
+		t.Fatalf("acting page %d: %s", code, body)
+	}
+	if code, _, _ := e.get(e.c, "/settings"); code != 404 {
+		t.Errorf("admin page while acting: %d", code)
+	}
+	// the user's sign-in secrets stay the user's
+	for _, p := range []string{"/profile/password", "/profile/passkeys/begin"} {
+		if code, body, _ := e.post(e.c, p, url.Values{"current": {"x"}, "password": {"NewPassw0rd!NewPassw0rd"}}, "/profile"); code != 403 || !strings.Contains(body, "Not while acting") {
+			t.Errorf("%s while acting: %d", p, code)
+		}
+	}
+	// what the admin does as the user names the admin in the audit log
+	if code, _, _ := e.post(e.c, "/x/hm/note", url.Values{}, "/sites"); code != 200 {
+		t.Fatalf("note: %d", code)
+	}
+
+	// return: the admin's own session again
+	if code, _, h := e.post(e.c, "/act/return", url.Values{}, "/sites"); code != 303 || h.Get("Location") != "/" {
+		t.Fatalf("return: %d %s", code, h.Get("Location"))
+	}
+	code, body, _ = e.get(e.c, "/settings")
+	if code != 200 || strings.Contains(body, "You are acting as") {
+		t.Fatalf("after return: %d", code)
+	}
+	list, _ := e.st.AuditList(admin.OrgID, 50)
+	var got []string
+	for _, a := range list {
+		got = append(got, a.Email+" "+a.Action+" "+a.Detail)
+	}
+	all := strings.Join(got, "\n")
+	for _, want := range []string{"admin@example.test user.act cust@example.test", "cust@example.test hm.note hello (acting admin admin@example.test)",
+		"admin@example.test user.act.end cust@example.test"} {
+		if !strings.Contains(all, want) {
+			t.Errorf("audit lacks %q:\n%s", want, all)
+		}
+	}
+
+	// a locked user cannot be acted as
+	if code, _, _ := e.post(e.c, "/x/hm/lock", url.Values{"id": {m[1]}, "on": {"1"}}, "/x/hm/hello"); code != 200 {
+		t.Fatalf("lock: %d", code)
+	}
+	if code, _, _ := e.post(e.c, "/x/hm/act", url.Values{"id": {m[1]}}, "/x/hm/hello"); code != 422 {
+		t.Errorf("act as a locked user: %d", code)
+	}
+	if code, _, _ := e.post(e.c, "/x/hm/lock", url.Values{"id": {m[1]}, "on": {"0"}}, "/x/hm/hello"); code != 200 {
+		t.Fatalf("unlock: %d", code)
+	}
+
+	// an acting session ends after one hour; the browser then has to sign in again
+	if code, _, _ := e.post(e.c, "/x/hm/act", url.Values{"id": {m[1]}}, "/x/hm/hello"); code != 303 {
+		t.Fatalf("act again: %d", code)
+	}
+	e.clock = e.clock.Add(61 * time.Minute)
+	if code, _, h := e.get(e.c, "/sites"); code != 303 || h.Get("Location") != "/login" {
+		t.Errorf("acting after an hour: %d %s", code, h.Get("Location"))
+	}
+
 }

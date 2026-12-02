@@ -202,6 +202,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /2fa/enrol", s.need(false, s.enrolForm))
 	mux.HandleFunc("POST /2fa/enrol", s.need(false, s.enrolSubmit))
 	mux.HandleFunc("POST /logout", s.need(false, s.logout))
+	mux.HandleFunc("POST /act/return", s.need(true, s.actReturn)) // ACT-01
 	mux.HandleFunc("POST /lang", s.setLang)
 	mux.HandleFunc("POST /theme", s.setTheme)
 	mux.HandleFunc("GET /{$}", s.need(true, s.dashboard))
@@ -371,6 +372,11 @@ func (s *Server) needWith(full, csrf bool, h http.HandlerFunc) http.HandlerFunc 
 			http.Error(w, "bad request", http.StatusForbidden)
 			return
 		}
+		if sess.Actor != 0 && actBlocked(r) { // ACT-01: the user's sign-in secrets stay the user's
+			ctx := context.WithValue(context.WithValue(r.Context(), keyUser, u), keySess, sess)
+			s.message(w, r.WithContext(ctx), http.StatusForbidden, "act.blocked")
+			return
+		}
 		if full && !sess.MFAOK {
 			if u.TOTPEnabled {
 				http.Redirect(w, r, "/login/2fa", http.StatusSeeOther)
@@ -407,6 +413,10 @@ func (s *Server) currentSession(r *http.Request) (*store.Session, *store.User) {
 		return nil, nil
 	}
 	if u.Disabled { // EXT-01: a locked user is signed out at its next request
+		_ = s.st.DeleteSession(sess.ID)
+		return nil, nil
+	}
+	if _, ok := s.actorOf(sess, u); !ok { // ACT-01: the acting admin may no longer act, or the hour is over
 		_ = s.st.DeleteSession(sess.ID)
 		return nil, nil
 	}
@@ -524,6 +534,7 @@ type page struct {
 	ErrHelp                           string // HELP-02: the article that explains the page's error
 	Incident                          string // HELP-02: the incident code of the page's error (also in the log)
 	Admin                             bool   // EXT-01: the user is an admin (server-wide menu)
+	ActingFor                         string // ACT-01: the admin acting as this user ("" = none)
 	Menu                              []ext.MenuItem
 	Data                              any
 }
@@ -544,6 +555,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, name string, p p
 		p.User = userOf(r)
 	}
 	p.Admin = p.User == nil || p.User.Role == ext.RoleAdmin
+	p.ActingFor = s.actingFor(r)
 	if p.Error != "" || name == "message" {
 		s.errInfo(r, name, &p)
 	}
@@ -587,6 +599,11 @@ func (s *Server) notFound(w http.ResponseWriter, r *http.Request) { s.message(w,
 func (s *Server) audit1(u *store.User, r *http.Request, action, detail string) {
 	if u == nil {
 		return
+	}
+	if sess := sessOf(r); sess != nil && sess.UserID == u.ID {
+		if by := s.actingFor(r); by != "" { // ACT-01: what an admin did as this user names the admin too
+			detail = strings.TrimSpace(detail + " (acting admin " + by + ")")
+		}
 	}
 	_ = s.st.Audit(u.OrgID, u.ID, u.Email, action, detail, s.clientIP(r))
 }

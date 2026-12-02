@@ -9,6 +9,8 @@ import (
 // locked_until) so a password change or a good sign-in never lifts it.
 const userSchema = `
 CREATE TABLE IF NOT EXISTS user_locks(user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS session_actors(session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+  actor_id INTEGER NOT NULL);
 `
 
 // ErrAdmin refuses a change an extension may not make to an admin.

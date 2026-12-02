@@ -97,6 +97,11 @@ type Host interface {
 	SetLocked(r *http.Request, id int64, locked bool) error
 	// DeleteUser removes a user that is not an admin and signs it out.
 	DeleteUser(r *http.Request, id int64) error
+	// ActAs lets the admin of r act as user id (not an admin, not locked) for up to one hour: the browser gets a
+	// session of that user, the admin's own session is kept for "Return". Only an admin signed in as itself with
+	// two-factor login may; every page shows who acts, every audit entry names the admin, and the user's password,
+	// passkeys and two-factor login cannot be changed meanwhile. The caller redirects to "/" when it returns nil.
+	ActAs(w http.ResponseWriter, r *http.Request, id int64) error
 	// Sites lists every website of the server.
 	Sites(ctx context.Context) ([]Site, error)
 	// SiteAction starts or stops a website ("start", "stop").
