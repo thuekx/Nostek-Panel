@@ -1,6 +1,6 @@
 # QUOTA-01 — ext4 project quota on the root filesystem
 
-Status: BUILT 2026-11-28 (package `packages/quota-01`). Roadmap slot 15n.
+Status: LIVE 2026-12-02 20:22 WIB on nostek-panel (runbook X: APPLY + reboot, VERIFY PASS; the server is behind NAT, so the host check also accepts the public address, and the VERIFY test writes as an unprivileged user because root may go over a quota). Package `packages/quota-01`. Roadmap slot 15n.
 
 ## Why
 A project quota limits the disk space of a folder tree whoever owns its files. Website files in Docker belong to

@@ -110,6 +110,12 @@ GO_MUTANTS=(
   'internal/sites/groups.go|	if maxCPU := m.cpus() * 100; l.CPU < GroupMinCPU || l.CPU > maxCPU {|	if maxCPU := m.cpus() * 100; l.CPU < 0 && maxCPU > 0 {'   # GRP-01: a group gets more CPU than the server has
   'internal/sites/groups.go|	if out, err := m.fw.Host(ctx, nil, "systemctl", args...); err != nil {|	if out, err := []byte(nil), error(nil); err != nil {'   # GRP-01: new limits wait for a reboot
   'internal/sites/groups.go|		if s.Group == name {|		if false {'   # GRP-01: a group removed under its websites
+  'internal/sites/groupdisk.go|	if out, err := m.fw.Host(ctx, nil, "chattr", "-R", flag, "-p", strconv.Itoa(project), dir); err != nil && !onlySpecialFiles(out) {|	if out, err := []byte(nil), error(nil); err != nil {'   # GRP-02: website files stay outside the group's disk limit
+  'internal/sites/groupdisk.go|	kb := strconv.Itoa(mb * 1024)|	kb := strconv.Itoa(mb * 0)'   # GRP-02: a group's disk limit is never set
+  'internal/sites/groups.go|	if err := m.siteDisk(ctx, id, group); err != nil {
+		return err
+	}|	_ = m.siteDisk'   # GRP-02: a website moves into a group although its files could not follow
+  'internal/sites/groupdisk.go|	for used[id] {|	for used[id] && false {'   # GRP-02: two groups share one project id
   'internal/sites/disk.go|func named(r imageRow, keep map[string]bool) bool {|func named(r imageRow, keep map[string]bool) bool {
 	return false'   # DISK-01: clean-up removes images websites name (WP-CLI, built images)
   'internal/sites/disk.go|	return strings.HasPrefix(r.Repository, "nostek/") |	return false && strings.HasPrefix(r.Repository, "nostek/") '   # DISK-01: clean-up removes the panel's own images (agent build, previous panel)

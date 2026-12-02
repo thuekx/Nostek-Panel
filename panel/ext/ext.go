@@ -64,17 +64,18 @@ type Site struct {
 	ID, Domain, App, Status string
 }
 
-// GroupLimits are the limits a website group shares: CPU (100 = one core), memory in MB and processes.
+// GroupLimits are the limits a website group shares: CPU (100 = one core), memory in MB, processes and the disk
+// space of its websites in MB (0 = no disk limit; a disk limit needs project quota on the server).
 type GroupLimits struct {
-	CPU, Memory, Tasks int
+	CPU, Memory, Tasks, Disk int
 }
 
-// Group is a website group: its limits, its websites and the memory it uses now in MB (-1 = unknown).
+// Group is a website group: its limits, its websites and the memory and disk space it uses now in MB (-1 = unknown).
 type Group struct {
 	Name string
 	GroupLimits
-	Sites   []string
-	MemUsed int
+	Sites             []string
+	MemUsed, DiskUsed int
 }
 
 // Host is what an extension may ask of the panel.

@@ -20,6 +20,7 @@ type fakeHost struct {
 	active map[string]bool
 	fail   string
 	wp     func(cmd string) (int, string) // answers WP-CLI calls (after --path=…); nil = the dump text
+	out    map[string]string              // GRP-02: what a program prints (by name), e.g. quotaon, repquota
 }
 
 func (f *fakeHost) Host(_ context.Context, stdin io.Reader, bin string, args ...string) ([]byte, error) {
@@ -36,6 +37,9 @@ func (f *fakeHost) Host(_ context.Context, stdin io.Reader, bin string, args ...
 	}
 	if f.fail != "" && strings.Contains(line, f.fail) {
 		return []byte("boom"), errors.New("exit 1")
+	}
+	if o, ok := f.out[bin]; ok {
+		return []byte(o), nil
 	}
 	if f.active == nil {
 		f.active = map[string]bool{}

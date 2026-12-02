@@ -30,7 +30,7 @@ func (s *Server) groupSet(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, "group.set", name, err)
 		return
 	}
-	s.note(r, "group.set", name, "ok", fmt.Sprintf("cpu %d%%, memory %d MB, tasks %d", l.CPU, l.Memory, l.Tasks))
+	s.note(r, "group.set", name, "ok", fmt.Sprintf("cpu %d%%, memory %d MB, tasks %d, disk %d MB", l.CPU, l.Memory, l.Tasks, l.Disk))
 	writeJSON(w, 200, map[string]bool{"ok": true})
 }
 
