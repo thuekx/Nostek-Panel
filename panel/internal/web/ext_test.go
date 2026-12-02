@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/thuekx/docker-panel-VPS/panel/ext"
+	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
 	"github.com/thuekx/docker-panel-VPS/panel/internal/auth"
 )
 
@@ -464,4 +465,37 @@ func TestExtensionActAs(t *testing.T) {
 		t.Errorf("acting after an hour: %d %s", code, h.Get("Location"))
 	}
 
+}
+
+func TestExtensionTrash(t *testing.T) {
+	e := newEnv(t)
+	f := e.withAgent()
+	f.mu.Lock()
+	f.trash = []agent.Trashed{{Site: agent.Site{ID: "shop-id", Domain: "shop.id", Status: "deleted"}, Entry: "shop-id.1764600000",
+		Deleted: 1764600000, Purge: 1767192000}}
+	f.mu.Unlock()
+	x := &testExt{}
+	if err := e.srv.SetExtensions(x.extensions()); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	list, err := x.host.Trash(ctx)
+	if err != nil || len(list) != 1 || list[0].Entry != "shop-id.1764600000" || list[0].ID != "shop-id" || list[0].Domain != "shop.id" ||
+		list[0].Deleted.Unix() != 1764600000 || list[0].Purge.Unix() != 1767192000 {
+		t.Fatalf("trash %+v %v", list, err)
+	}
+	id, err := x.host.RestoreSite(ctx, "shop-id.1764600000")
+	if err != nil || id != "shop-id" {
+		t.Fatalf("restore %q %v", id, err)
+	}
+	for _, bad := range []string{"../x.1764600000", "shop-id", "shop-id.1/restore", ""} {
+		if _, err := x.host.RestoreSite(ctx, bad); err == nil {
+			t.Errorf("bad entry %q passed", bad)
+		}
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.restored) != 1 || f.restored[0] != "shop-id.1764600000" {
+		t.Fatalf("agent restores %v", f.restored)
+	}
 }

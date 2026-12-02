@@ -296,6 +296,26 @@ func (h extHost) DeleteSite(ctx context.Context, id string) (string, error) {
 	return h.s.ag.Delete(ctx, id)
 }
 
+func (h extHost) Trash(ctx context.Context) ([]ext.TrashedSite, error) {
+	list, err := h.s.ag.Trash(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ext.TrashedSite, 0, len(list))
+	for _, x := range list {
+		out = append(out, ext.TrashedSite{Site: ext.Site{ID: x.ID, Domain: x.Domain, App: x.AppName(), Status: x.Status},
+			Entry: x.Entry, Deleted: time.Unix(x.Deleted, 0), Purge: time.Unix(x.Purge, 0)})
+	}
+	return out, nil
+}
+
+func (h extHost) RestoreSite(ctx context.Context, entry string) (string, error) {
+	if !entryRe.MatchString(entry) {
+		return "", errors.New("bad trash entry")
+	}
+	return h.s.ag.Restore(ctx, entry)
+}
+
 var groupRe = regexp.MustCompile(`^[a-z0-9]{1,24}$`)
 
 func (h extHost) Groups(ctx context.Context) ([]ext.Group, error) {

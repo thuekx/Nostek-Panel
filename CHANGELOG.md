@@ -3,6 +3,14 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.59.0] — 2026-12-03
+
+### For programs built on the panel (developers)
+Nothing new appears in the panel by itself in this release: no new menu or button. It adds extension points only
+(`panel/ext`), for programs that build on the panel.
+- **Trash** (EXT-02): such a program can list the deleted websites that can still be restored (`Host.Trash`) and
+  bring one back (`Host.RestoreSite`), as an admin can on the Websites page ([ext-02.md](docs/design/ext-02.md)).
+
 ## [1.58.0] — 2026-12-02
 
 ### For programs built on the panel (developers)
