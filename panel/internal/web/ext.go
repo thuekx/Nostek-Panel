@@ -306,7 +306,7 @@ func (h extHost) Groups(ctx context.Context) ([]ext.Group, error) {
 	out := make([]ext.Group, 0, len(list))
 	for _, g := range list {
 		out = append(out, ext.Group{Name: g.Name, GroupLimits: ext.GroupLimits{CPU: g.CPU, Memory: g.Memory, Tasks: g.Tasks, Disk: g.Disk},
-			Sites: g.Sites, MemUsed: g.MemUsed, DiskUsed: g.DiskUsed})
+			Sites: g.Sites, MemUsed: g.MemUsed, DiskUsed: g.DiskUsed, CPUUsec: g.CPUUsec})
 	}
 	return out, nil
 }

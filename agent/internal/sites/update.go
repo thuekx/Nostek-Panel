@@ -20,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -178,16 +179,13 @@ func (u *updater) fetch(ctx context.Context) ([]Release, error) {
 	if resp.StatusCode != 200 {
 		return nil, fmt.Errorf("GitHub answered %d for the release list", resp.StatusCode)
 	}
-	var raw []struct {
-		Tag        string    `json:"tag_name"`
-		Name       string    `json:"name"`
-		Body       string    `json:"body"`
-		Published  time.Time `json:"published_at"`
-		Draft      bool      `json:"draft"`
-		Prerelease bool      `json:"prerelease"`
-	}
+	var raw []ghRelease
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&raw); err != nil {
 		return nil, errors.New("the release list from GitHub could not be read")
+	}
+	// GitHub's list can lag minutes behind a release just published, while its "latest" already names it.
+	if l, ok := u.latest(ctx); ok && !slices.ContainsFunc(raw, func(r ghRelease) bool { return r.Tag == l.Tag }) {
+		raw = append(raw, l)
 	}
 	var out []Release
 	for _, r := range raw {
@@ -211,6 +209,36 @@ func (u *updater) fetch(ctx context.Context) ([]Release, error) {
 		}
 	}
 	return out, nil
+}
+
+type ghRelease struct {
+	Tag        string    `json:"tag_name"`
+	Name       string    `json:"name"`
+	Body       string    `json:"body"`
+	Published  time.Time `json:"published_at"`
+	Draft      bool      `json:"draft"`
+	Prerelease bool      `json:"prerelease"`
+}
+
+// latest is GitHub's latest release (ok false when it cannot be read; the list alone is used then).
+func (u *updater) latest(ctx context.Context) (ghRelease, bool) {
+	base, _, _ := strings.Cut(u.api, "?")
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/latest", nil)
+	if err != nil {
+		return ghRelease{}, false
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "nostek-agent")
+	resp, err := u.client.Do(req)
+	if err != nil {
+		return ghRelease{}, false
+	}
+	defer resp.Body.Close()
+	var r ghRelease
+	if resp.StatusCode != 200 || json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&r) != nil {
+		return ghRelease{}, false
+	}
+	return r, true
 }
 
 // script is the updater of the release that runs now; it must match its sha256 lock file.

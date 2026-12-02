@@ -35,6 +35,9 @@ type Group struct {
 	Sites    []string `json:"sites"`
 	MemUsed  int      `json:"memory_used_mb"` // -1 when unknown
 	DiskUsed int      `json:"disk_used_mb"`   // -1 when unknown (project quota off)
+	// CPUUsec is the CPU time the group's websites used since its slice started, in microseconds (-1 when unknown).
+	// Two readings a while apart give the CPU share in between.
+	CPUUsec int64 `json:"cpu_usage_usec"`
 }
 
 var groupNameRe = regexp.MustCompile(`^[a-z0-9]{1,24}$`)
@@ -161,10 +164,27 @@ func (m *Manager) Groups() ([]Group, error) {
 		if quota {
 			du = disk[name]
 		}
-		out = append(out, Group{Name: name, GroupLimits: l, Sites: sites, MemUsed: m.groupMem(name), DiskUsed: du})
+		out = append(out, Group{Name: name, GroupLimits: l, Sites: sites, MemUsed: m.groupMem(name), DiskUsed: du,
+			CPUUsec: m.groupCPU(name)})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
+}
+
+// groupCPU is the CPU time a group's slice used in microseconds, from usage_usec in its cpu.stat (-1 when unknown).
+func (m *Manager) groupCPU(name string) int64 {
+	b, err := os.ReadFile(filepath.Join(m.cgroupRoot(), "npgroup.slice", GroupSlice(name), "cpu.stat"))
+	if err != nil {
+		return -1
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		if v, ok := strings.CutPrefix(line, "usage_usec "); ok {
+			if n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64); err == nil && n >= 0 {
+				return n
+			}
+		}
+	}
+	return -1
 }
 
 // groupMem is the memory a group's slice uses now in MB (-1 when unknown, e.g. nothing runs in it yet).

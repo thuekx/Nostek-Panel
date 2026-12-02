@@ -66,6 +66,11 @@ func updEnv(t *testing.T) (*Manager, *updHost, string, *int) {
 			w.WriteHeader(400)
 			return
 		}
+		if strings.HasSuffix(r.URL.Path, "/latest") {
+			// GitHub's list lags behind a release just published; its "latest" already names it
+			_, _ = io.WriteString(w, `{"tag_name":"v1.38.1","name":"v1.38.1","body":"fix","published_at":"2026-11-27T12:00:00Z"}`)
+			return
+		}
 		_, _ = io.WriteString(w, releasesJSON)
 	}))
 	t.Cleanup(srv.Close)
@@ -95,21 +100,21 @@ func TestUpdateInfo(t *testing.T) {
 	for _, r := range v.Releases {
 		tags = append(tags, r.Tag)
 	}
-	if strings.Join(tags, ",") != "v1.38.0,v1.37.0,v1.36.0" {
+	if strings.Join(tags, ",") != "v1.38.1,v1.38.0,v1.37.0,v1.36.0" {
 		t.Fatalf("releases (drafts, pre-releases and odd tags left out, newest first): %v", tags)
 	}
-	if !v.Releases[0].Newer || v.Releases[1].Newer || v.Releases[2].Newer {
+	if !v.Releases[0].Newer || !v.Releases[1].Newer || v.Releases[2].Newer || v.Releases[3].Newer {
 		t.Fatalf("newer flags %+v", v.Releases)
 	}
-	if v.Releases[0].Notes != "### Added\n- Update page" {
-		t.Fatalf("notes %q", v.Releases[0].Notes)
+	if v.Releases[1].Notes != "### Added\n- Update page" {
+		t.Fatalf("notes %q", v.Releases[1].Notes)
 	}
 	m.UpdateInfo(context.Background(), false)
-	if *hits != 1 {
+	if *hits != 2 {
 		t.Fatalf("the list is cached: %d calls", *hits)
 	}
 	m.UpdateInfo(context.Background(), true)
-	if *hits != 2 {
+	if *hits != 4 {
 		t.Fatalf("fresh skips the cache: %d calls", *hits)
 	}
 }

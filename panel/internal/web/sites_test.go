@@ -339,7 +339,7 @@ func (f *fakeAgent) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.cleans = append(f.cleans, string(b))
 		write(200, map[string]string{"freed": "2 images, 1.2 GB"})
 	case r.URL.Path == "/v1/groups":
-		write(200, map[string]any{"groups": []agent.Group{{Name: "a1", GroupLimits: agent.GroupLimits{CPU: 100, Memory: 1024, Tasks: 256, Disk: 5120}, Sites: []string{"voltix-id"}, MemUsed: 300, DiskUsed: 1200}}})
+		write(200, map[string]any{"groups": []agent.Group{{Name: "a1", GroupLimits: agent.GroupLimits{CPU: 100, Memory: 1024, Tasks: 256, Disk: 5120}, Sites: []string{"voltix-id"}, MemUsed: 300, DiskUsed: 1200, CPUUsec: 7250000}}})
 	case strings.HasPrefix(r.URL.Path, "/v1/groups/") || r.URL.Path == "/v1/sites/voltix-id/group":
 		b, _ := io.ReadAll(r.Body)
 		f.grpCalls = append(f.grpCalls, strings.TrimSpace(r.Method+" "+r.URL.Path+" "+strings.TrimSpace(string(b))))
