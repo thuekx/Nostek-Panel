@@ -24,15 +24,17 @@ import (
 type GroupLimits struct {
 	CPU    int `json:"cpu_percent"` // 100 = one CPU core
 	Memory int `json:"memory_mb"`
-	Tasks  int `json:"tasks"` // processes and threads
+	Tasks  int `json:"tasks"`             // processes and threads
+	Disk   int `json:"disk_mb,omitempty"` // GRP-02: disk space of its websites (0 = no limit)
 }
 
 // Group is a group with its limits, its websites and what it uses now.
 type Group struct {
 	Name string `json:"name"`
 	GroupLimits
-	Sites   []string `json:"sites"`
-	MemUsed int      `json:"memory_used_mb"` // -1 when unknown
+	Sites    []string `json:"sites"`
+	MemUsed  int      `json:"memory_used_mb"` // -1 when unknown
+	DiskUsed int      `json:"disk_used_mb"`   // -1 when unknown (project quota off)
 }
 
 var groupNameRe = regexp.MustCompile(`^[a-z0-9]{1,24}$`)
@@ -105,6 +107,9 @@ func (m *Manager) checkGroup(name string, l GroupLimits) error {
 	if l.Tasks < GroupMinTasks || l.Tasks > GroupMaxTasks {
 		return fmt.Errorf("%w: tasks must be %d-%d", ErrBadInput, GroupMinTasks, GroupMaxTasks)
 	}
+	if l.Disk != 0 && (l.Disk < GroupMinDisk || l.Disk > GroupMaxDisk) {
+		return fmt.Errorf("%w: disk_mb must be 0 (no limit) or %d-%d", ErrBadInput, GroupMinDisk, GroupMaxDisk)
+	}
 	return nil
 }
 
@@ -144,6 +149,7 @@ func (m *Manager) Groups() ([]Group, error) {
 			members[s.Group] = append(members[s.Group], s.ID)
 		}
 	}
+	disk, quota := m.diskUsed(context.Background()), m.quotaOn(context.Background())
 	out := make([]Group, 0, len(g))
 	for name, l := range g {
 		sites := members[name]
@@ -151,7 +157,11 @@ func (m *Manager) Groups() ([]Group, error) {
 			sites = []string{}
 		}
 		sort.Strings(sites)
-		out = append(out, Group{Name: name, GroupLimits: l, Sites: sites, MemUsed: m.groupMem(name)})
+		du := -1
+		if quota {
+			du = disk[name]
+		}
+		out = append(out, Group{Name: name, GroupLimits: l, Sites: sites, MemUsed: m.groupMem(name), DiskUsed: du})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
@@ -177,6 +187,9 @@ func (m *Manager) SetGroup(ctx context.Context, name string, l GroupLimits) erro
 	}
 	if m.fw == nil {
 		return errors.New("this agent cannot run systemctl")
+	}
+	if l.Disk > 0 && !m.quotaOn(ctx) {
+		return fmt.Errorf("%w: disk limits need project quota on this server (host step QUOTA-01)", ErrBadInput)
 	}
 	if !m.mu.TryLock() {
 		return ErrBusy
@@ -216,6 +229,19 @@ func (m *Manager) SetGroup(ctx context.Context, name string, l GroupLimits) erro
 		undo()
 		return fmt.Errorf("systemctl start: %s", tail(out))
 	}
+	// GRP-02: the disk limit, and the files of its websites in its project (again on every change: this also puts
+	// back files a restore or a copy brought in without the project)
+	members, err := m.members(name)
+	if err == nil {
+		err = m.groupDisk(ctx, name, l, members)
+	}
+	if err != nil {
+		undo()
+		if hadPrev {
+			_, _ = m.fw.Host(ctx, nil, "systemctl", append([]string{"set-property", "--runtime", GroupSlice(name)}, sliceProps(prev)...)...)
+		}
+		return err
+	}
 	g[name] = l
 	return m.writeGroups(g)
 }
@@ -252,6 +278,7 @@ func (m *Manager) DeleteGroup(ctx context.Context, name string) error {
 	if err := m.writeGroups(g); err != nil {
 		return err
 	}
+	m.dropGroupDisk(ctx, name)
 	if err := os.Remove(filepath.Join(m.unitDir(), GroupSlice(name))); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
@@ -283,7 +310,31 @@ func (m *Manager) SetSiteGroup(ctx context.Context, id, group string) error {
 	defer m.mu.Unlock()
 	next := s
 	next.Group = group
-	return m.writeLimits(ctx, next)
+	// GRP-02: the files go into the new group's project first, and back if the website cannot be moved
+	if err := m.siteDisk(ctx, id, group); err != nil {
+		return err
+	}
+	if err := m.writeLimits(ctx, next); err != nil {
+		_ = m.siteDisk(ctx, id, s.Group)
+		return err
+	}
+	return nil
+}
+
+// members are the websites of a group.
+func (m *Manager) members(name string) ([]string, error) {
+	list, err := m.List()
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, s := range list {
+		if s.Group != name {
+			continue
+		}
+		out = append(out, s.ID)
+	}
+	return out, nil
 }
 
 var cgroupLine = regexp.MustCompile(`^    cgroup_parent: `)

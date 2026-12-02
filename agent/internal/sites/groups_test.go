@@ -166,3 +166,145 @@ func TestGroupNative(t *testing.T) {
 		t.Error("slice without a group")
 	}
 }
+
+const quotaOnOut = "project quota on / (/dev/vda2) is on\n"
+
+func TestGroupDiskWithoutQuota(t *testing.T) {
+	m, _, h, id := groupEnv(t)
+	ctx := context.Background()
+	if err := m.SetGroup(ctx, "a1", GroupLimits{CPU: 100, Memory: 512, Tasks: 256, Disk: 1024}); !errors.Is(err, ErrBadInput) {
+		t.Fatalf("disk limit without project quota: %v", err)
+	}
+	if err := m.SetGroup(ctx, "a1", GroupLimits{CPU: 100, Memory: 512, Tasks: 256}); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.SetSiteGroup(ctx, id, "a1"); err != nil {
+		t.Fatal(err)
+	}
+	if c := hostCalls(h); strings.Contains(c, "chattr") || strings.Contains(c, "setquota") {
+		t.Errorf("quota tools used while quota is off:\n%s", c)
+	}
+	if g, _ := m.Groups(); len(g) != 1 || g[0].DiskUsed != -1 {
+		t.Errorf("disk use without quota: %+v", g)
+	}
+}
+
+func TestGroupDisk(t *testing.T) {
+	m, _, h, id := groupEnv(t)
+	h.out = map[string]string{"quotaon": quotaOnOut}
+	ctx := context.Background()
+	for _, d := range []int{-1, 100, GroupMaxDisk + 1} {
+		if err := m.SetGroup(ctx, "a1", GroupLimits{CPU: 100, Memory: 512, Tasks: 256, Disk: d}); !errors.Is(err, ErrBadInput) {
+			t.Errorf("disk %d: %v", d, err)
+		}
+	}
+	if err := m.SetGroup(ctx, "a1", GroupLimits{CPU: 100, Memory: 512, Tasks: 256, Disk: 1024}); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.SetGroup(ctx, "b2", GroupLimits{CPU: 100, Memory: 512, Tasks: 256}); err != nil {
+		t.Fatal(err)
+	}
+	c := hostCalls(h)
+	if !strings.Contains(c, "setquota -P 4200001 0 1048576 0 0 /") || !strings.Contains(c, "setquota -P 4200002 0 0 0 0 /") {
+		t.Errorf("group limits not set:\n%s", c)
+	}
+
+	// into the group: every file of the website in the group's project, new files inherit it
+	if err := m.SetSiteGroup(ctx, id, "a1"); err != nil {
+		t.Fatal(err)
+	}
+	if want := "chattr -R +P -p 4200001 " + m.dir(id); !strings.Contains(hostCalls(h), want) {
+		t.Errorf("website files not in the project, want %q:\n%s", want, hostCalls(h))
+	}
+
+	// disk in use, from the project quota
+	h.mu.Lock()
+	h.out["repquota"] = "*** Report for project quotas on device /dev/vda2\nBlock grace time: 7days; Inode grace time: 7days\n" +
+		"                        Block limits                File limits\nProject         used    soft    hard  grace    used  soft  hard  grace\n" +
+		"----------------------------------------------------------------------\n#0        --  8000000       0       0         470000     0     0\n" +
+		"#4200001  --  314572       0 1048576           3021     0     0\n"
+	h.mu.Unlock()
+	g, err := m.Groups()
+	if err != nil || len(g) != 2 || g[0].Name != "a1" || g[0].DiskUsed != 307 || g[0].Disk != 1024 || g[1].DiskUsed != 0 {
+		t.Fatalf("groups %+v %v", g, err)
+	}
+
+	// a change of limits puts the files of its websites into the project again
+	h.mu.Lock()
+	h.calls = nil
+	h.mu.Unlock()
+	if err := m.SetGroup(ctx, "a1", GroupLimits{CPU: 100, Memory: 512, Tasks: 256, Disk: 2048}); err != nil {
+		t.Fatal(err)
+	}
+	if c := hostCalls(h); !strings.Contains(c, "chattr -R +P -p 4200001 "+m.dir(id)) || !strings.Contains(c, "setquota -P 4200001 0 2097152 0 0 /") {
+		t.Errorf("change not applied:\n%s", c)
+	}
+
+	// out of the group: back to no project; the group goes, its limit is cleared and its id is free again
+	if err := m.SetSiteGroup(ctx, id, ""); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(hostCalls(h), "chattr -R -P -p 0 "+m.dir(id)) {
+		t.Errorf("website files still in the project:\n%s", hostCalls(h))
+	}
+	if err := m.DeleteGroup(ctx, "a1"); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(hostCalls(h), "setquota -P 4200001 0 0 0 0 /") {
+		t.Errorf("limit of a deleted group not cleared:\n%s", hostCalls(h))
+	}
+	if err := m.SetGroup(ctx, "c3", GroupLimits{CPU: 100, Memory: 512, Tasks: 256, Disk: 512}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(hostCalls(h), "setquota -P 4200001 0 524288 0 0 /") {
+		t.Errorf("free id not given again:\n%s", hostCalls(h))
+	}
+}
+
+func TestGroupDiskFailure(t *testing.T) {
+	m, _, h, id := groupEnv(t)
+	h.out = map[string]string{"quotaon": quotaOnOut}
+	ctx := context.Background()
+	if err := m.SetGroup(ctx, "a1", GroupLimits{CPU: 100, Memory: 512, Tasks: 256, Disk: 1024}); err != nil {
+		t.Fatal(err)
+	}
+	h.fail = "chattr -R +P"
+	if err := m.SetSiteGroup(ctx, id, "a1"); err == nil {
+		t.Fatal("failure not reported")
+	}
+	if s, _ := m.Get(id); s.Group != "" {
+		t.Errorf("website moved although its files are not in the project: %q", s.Group)
+	}
+	if cf := mustRead(t, filepath.Join(m.dir(id), "compose.yml")); strings.Contains(cf, "cgroup_parent") {
+		t.Error("compose file changed")
+	}
+	h.fail = "setquota -P 4200001 0 2097152"
+	if err := m.SetGroup(ctx, "a1", GroupLimits{CPU: 100, Memory: 512, Tasks: 256, Disk: 2048}); err == nil {
+		t.Fatal("failure not reported")
+	}
+	if g, _ := m.Groups(); len(g) != 1 || g[0].Disk != 1024 {
+		t.Errorf("groups.json changed: %+v", g)
+	}
+	if unit := mustRead(t, filepath.Join(m.srvEtc, "systemd", "system", "npgroup-a1.slice")); !strings.Contains(unit, "MemoryMax=512M") {
+		t.Errorf("slice unit not put back:\n%s", unit)
+	}
+}
+
+func TestOnlySpecialFiles(t *testing.T) {
+	for out, want := range map[string]bool{
+		"chattr: Operation not supported while setting project on /srv/x/redis.sock\n":                                             true,
+		"chattr: Operation not supported while setting flags on /a\nchattr: No space left on device while setting project on /b\n": false,
+		"": false,
+	} {
+		if got := onlySpecialFiles([]byte(out)); got != want {
+			t.Errorf("%q: %v", out, got)
+		}
+	}
+}
+
+func TestParseRepquota(t *testing.T) {
+	r := parseRepquota("#4200001  +-  2000  0 1024  6days  10 0 0\n#x -- 1\nProject used\n#4200002 -- 0 0 0 0 0 0\n")
+	if len(r) != 2 || r[4200001] != 2000 || r[4200002] != 0 {
+		t.Errorf("%v", r)
+	}
+}

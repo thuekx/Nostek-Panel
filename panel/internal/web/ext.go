@@ -304,8 +304,8 @@ func (h extHost) Groups(ctx context.Context) ([]ext.Group, error) {
 	}
 	out := make([]ext.Group, 0, len(list))
 	for _, g := range list {
-		out = append(out, ext.Group{Name: g.Name, GroupLimits: ext.GroupLimits{CPU: g.CPU, Memory: g.Memory, Tasks: g.Tasks},
-			Sites: g.Sites, MemUsed: g.MemUsed})
+		out = append(out, ext.Group{Name: g.Name, GroupLimits: ext.GroupLimits{CPU: g.CPU, Memory: g.Memory, Tasks: g.Tasks, Disk: g.Disk},
+			Sites: g.Sites, MemUsed: g.MemUsed, DiskUsed: g.DiskUsed})
 	}
 	return out, nil
 }
@@ -314,7 +314,7 @@ func (h extHost) SetGroup(ctx context.Context, name string, l ext.GroupLimits) e
 	if !groupRe.MatchString(name) {
 		return errors.New("bad group name")
 	}
-	return h.s.ag.SetGroup(ctx, name, agent.GroupLimits{CPU: l.CPU, Memory: l.Memory, Tasks: l.Tasks})
+	return h.s.ag.SetGroup(ctx, name, agent.GroupLimits{CPU: l.CPU, Memory: l.Memory, Tasks: l.Tasks, Disk: l.Disk})
 }
 
 func (h extHost) DeleteGroup(ctx context.Context, name string) error {

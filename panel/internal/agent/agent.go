@@ -696,14 +696,16 @@ type GroupLimits struct {
 	CPU    int `json:"cpu_percent"`
 	Memory int `json:"memory_mb"`
 	Tasks  int `json:"tasks"`
+	Disk   int `json:"disk_mb,omitempty"` // GRP-02: 0 = no disk limit
 }
 
-// Group is a website group with its websites and the memory it uses now (-1 = unknown).
+// Group is a website group with its websites and the memory and disk space it uses now (-1 = unknown).
 type Group struct {
 	Name string `json:"name"`
 	GroupLimits
-	Sites   []string `json:"sites"`
-	MemUsed int      `json:"memory_used_mb"`
+	Sites    []string `json:"sites"`
+	MemUsed  int      `json:"memory_used_mb"`
+	DiskUsed int      `json:"disk_used_mb"`
 }
 
 // Groups lists the website groups.

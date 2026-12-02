@@ -60,6 +60,7 @@ after AUTH-02
 ├── WP-02 WordPress safe update + staging copy ● LIVE v1.51.0 + v1.52.0 2026-11-28 02:07 WIB
 ├── EXT-01 extension points (panel as a library, deny by default for other users) ● LIVE v1.53.0 2026-11-28 19:05 WIB
 ├── GRP-01 website groups (shared CPU, memory and process limits in one systemd slice) ● LIVE v1.54.0 2026-12-02 00:06 WIB
-├── QUOTA-01 ext4 project quota on the root filesystem (host step, one reboot) ✓ BUILT 2026-11-28
-└── HELP-02 guide with codes, id + en, search, error links (wave 1) ● LIVE v1.55.0 2026-12-02 00:06 WIB
+├── QUOTA-01 ext4 project quota on the root filesystem (host step, one reboot) ● LIVE 2026-12-02 20:22 WIB
+├── HELP-02 guide with codes, id + en, search, error links (wave 1) ● LIVE v1.55.0 2026-12-02 00:06 WIB
+└── GRP-02 disk limit per website group (ext4 project quota) ✓ BUILT v1.56.0 2026-12-02
 ```

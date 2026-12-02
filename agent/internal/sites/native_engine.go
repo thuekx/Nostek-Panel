@@ -90,6 +90,11 @@ var hostBins = map[string]string{
 	"sftp":        "/usr/bin/sftp",
 	"ssh-keygen":  "/usr/bin/ssh-keygen",
 	"ssh-keyscan": "/usr/bin/ssh-keyscan",
+	// GRP-02: disk limits of website groups (ext4 project quota, turned on by QUOTA-01)
+	"chattr":   "/usr/bin/chattr",
+	"setquota": "/usr/sbin/setquota",
+	"repquota": "/usr/sbin/repquota",
+	"quotaon":  "/usr/sbin/quotaon",
 }
 
 // HostStreamer is a HostRunner that can send a program's output to a writer (database dumps of any size).

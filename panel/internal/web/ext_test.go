@@ -327,10 +327,10 @@ func TestExtensionGroups(t *testing.T) {
 	}
 	ctx := context.Background()
 	g, err := x.host.Groups(ctx)
-	if err != nil || len(g) != 1 || g[0].Name != "a1" || g[0].Memory != 1024 || g[0].CPU != 100 || g[0].Tasks != 256 || g[0].MemUsed != 300 || len(g[0].Sites) != 1 {
+	if err != nil || len(g) != 1 || g[0].Name != "a1" || g[0].Memory != 1024 || g[0].CPU != 100 || g[0].Tasks != 256 || g[0].MemUsed != 300 || g[0].Disk != 5120 || g[0].DiskUsed != 1200 || len(g[0].Sites) != 1 {
 		t.Fatalf("groups %+v %v", g, err)
 	}
-	if err := x.host.SetGroup(ctx, "a2", ext.GroupLimits{CPU: 150, Memory: 2048, Tasks: 512}); err != nil {
+	if err := x.host.SetGroup(ctx, "a2", ext.GroupLimits{CPU: 150, Memory: 2048, Tasks: 512, Disk: 10240}); err != nil {
 		t.Fatal(err)
 	}
 	if err := x.host.SetSiteGroup(ctx, "voltix-id", "a2"); err != nil {
@@ -352,7 +352,7 @@ func TestExtensionGroups(t *testing.T) {
 	f.mu.Lock()
 	got := strings.Join(f.grpCalls, "\n")
 	f.mu.Unlock()
-	want := `PUT /v1/groups/a2 {"cpu_percent":150,"memory_mb":2048,"tasks":512}
+	want := `PUT /v1/groups/a2 {"cpu_percent":150,"memory_mb":2048,"tasks":512,"disk_mb":10240}
 POST /v1/sites/voltix-id/group {"group":"a2"}
 POST /v1/groups/a1/delete`
 	if got != want {

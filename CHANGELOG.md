@@ -3,6 +3,19 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.56.0] — 2026-12-02
+
+### Added
+- **Disk limit per website group** (GRP-02): a website group can now also limit the disk space of its websites
+  together (`disk_mb`, 0 = no limit), next to CPU, memory and processes. It counts everything in each website's
+  folder: files, uploads, its own database and the backups kept with it. A website at the limit cannot write more;
+  the other groups go on as before. The agent shows the disk space each group uses now.
+  - It needs project quota on the server (host step QUOTA-01). Without it groups work as before and a disk limit is
+    refused with a clear message.
+  - The agent itself can still write past the limit, so a backup, restore or update never stops half way.
+  - For programs built on the panel (`panel/ext`): `GroupLimits.Disk` and `Group.DiskUsed`. The panel itself
+    does not make groups.
+
 ## [1.55.0] — 2026-11-28
 
 ### Added
