@@ -67,9 +67,20 @@ cat > "$STUB/chattr" <<'EOF'
 #!/bin/sh
 echo "chattr $*" >> "$STUBDIR/calls"; exit 0
 EOF
+# like the kernel: root may go over a quota, an unprivileged user may not
 cat > "$STUB/dd" <<'EOF'
 #!/bin/sh
-[ -f "$STUBDIR/limit" ] && [ ! -f "$STUBDIR/nolimit" ] && exit 1; exit 0
+[ "${UNPRIV:-}" = 1 ] && [ -f "$STUBDIR/limit" ] && [ ! -f "$STUBDIR/nolimit" ] && exit 1; exit 0
+EOF
+cat > "$STUB/setpriv" <<'EOF'
+#!/bin/sh
+echo "setpriv $*" >> "$STUBDIR/calls"
+while [ $# -gt 0 ]; do case "$1" in --*) shift ;; *) break ;; esac; done
+UNPRIV=1 exec "$@"
+EOF
+cat > "$STUB/chown" <<'EOF'
+#!/bin/sh
+echo "chown $*" >> "$STUBDIR/calls"; exit 0
 EOF
 chmod +x "$STUB"/*
 run() { : > "$STUB/calls"; OUT="$(bash "$SRC" "$@" --ack QUOTA-01 --expect-ip 203.0.113.7 --expect-host nostek-panel 2>&1)"; RC=$?; }
@@ -140,7 +151,7 @@ echo "has_journal quota extent project metadata_csum" > "$STUB/features"; echo "
 touch "$STUB/nolimit"; run VERIFY
 ok "VERIFY: a limit that does not hold is a FAIL" '[ "$RC" = 1 ] && grep -q "the test limit did not hold" <<<"$OUT"'
 rm -f "$STUB/nolimit" "$STUB/qon"; run VERIFY
-ok "VERIFY: one-shot step removed, enforcement on, prjquota in fstab, test limit holds" '[ "$RC" = 0 ] && grep -q "RESULT QUOTA-01 VERIFY PASS" <<<"$OUT" && [ ! -e "$HOOKS/scripts/local-premount/nostek-quota" ] && grep -q "quotaon -P /" <<<"$(calls)" && grep -qE "^UUID=abc[[:space:]]+/[[:space:]]+ext4[[:space:]]+defaults,prjquota" "$T/root/etc/fstab" && grep -q "/boot/efi	vfat	umask=0077\|/boot/efi vfat umask=0077" "$T/root/etc/fstab" && grep -q "setquota -P 4190001 1024 1024 0 0 /" <<<"$(calls)" && grep -q "setquota -P 4190001 0 0 0 0 /" <<<"$(calls)"'
+ok "VERIFY: one-shot step removed, enforcement on, prjquota in fstab, test limit holds" '[ "$RC" = 0 ] && grep -q "RESULT QUOTA-01 VERIFY PASS" <<<"$OUT" && [ ! -e "$HOOKS/scripts/local-premount/nostek-quota" ] && grep -q "quotaon -P /" <<<"$(calls)" && grep -qE "^UUID=abc[[:space:]]+/[[:space:]]+ext4[[:space:]]+defaults,prjquota" "$T/root/etc/fstab" && grep -q "/boot/efi	vfat	umask=0077\|/boot/efi vfat umask=0077" "$T/root/etc/fstab" && grep -q "setquota -P 4190001 1024 1024 0 0 /" <<<"$(calls)" && grep -q "setquota -P 4190001 0 0 0 0 /" <<<"$(calls)" && grep -q "^setpriv --reuid=65534 --regid=65534 --clear-groups --inh-caps=-all dd " <<<"$(calls)"'
 run VERIFY
 ok "VERIFY twice: prjquota only once" '[ "$RC" = 0 ] && [ "$(grep -o prjquota "$T/root/etc/fstab" | wc -l)" = 1 ]'
 run PREFLIGHT
