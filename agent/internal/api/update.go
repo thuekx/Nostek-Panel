@@ -10,6 +10,9 @@ import (
 )
 
 func (s *Server) update(w http.ResponseWriter, r *http.Request) {
+	if !onlyKeys(w, r, "fresh") {
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
 	writeJSON(w, 200, s.M.UpdateInfo(ctx, r.URL.Query().Get("fresh") == "1"))
