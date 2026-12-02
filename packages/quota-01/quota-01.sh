@@ -134,7 +134,7 @@ PREFLIGHT)
   checks
   info "features now: $(features)"
   info "the reboot takes the server and every website down for about 3-10 minutes (filesystem check + quota scan)"
-  info "keep the provider's web console (VNC) open as the way in if the boot needs help"
+  info "keep a way in if the boot needs help: the provider's web console (VNC) or at least its restart button"
   if command -v systemctl >/dev/null; then systemctl list-timers --all 2>/dev/null | grep -iE 'restic|backup' | sed 's/^/INFO backup timer: /'; fi
   [ "$FAILS" = 0 ] || { echo "RESULT $STEP PREFLIGHT FAIL checks=$FAILS"; exit 1; }
   echo "RESULT $STEP PREFLIGHT PASS"
@@ -192,10 +192,15 @@ VERIFY)
       cp -a "$(ls -t "$BACKUP_DIR"/fstab.verify.* | head -n1)" "$FSTAB"; fail "fstab check failed: previous fstab put back"
     fi
   fi
-  # proof: a test folder with a 1 MB limit refuses a 2 MB file
-  T="$R/var/lib/nostek/quota-01/test"; rm -rf "$T"; mkdir -p "$T"
+  # proof: a test folder with a 1 MB limit refuses a 2 MB file. The write runs as an unprivileged user: root has
+  # CAP_SYS_RESOURCE and may go over any quota (websites never run with it: Docker does not grant it, native PHP-FPM
+  # pools run as their own user).
+  T="$R/var/lib/nostek/quota-01/test"; rm -rf "$T"; mkdir -p "$T"; chown 65534:65534 "$T"
   if chattr +P -p "$TEST_PROJECT" "$T" && setquota -P "$TEST_PROJECT" 1024 1024 0 0 / \
-     && ! dd if=/dev/zero of="$T/big" bs=1M count=2 status=none 2>/dev/null; then pass "a 1 MB project limit refuses a 2 MB file"; else
+     && ! setpriv --reuid=65534 --regid=65534 --clear-groups --inh-caps=-all \
+          dd if=/dev/zero of="$T/big" bs=1M count=2 conv=fsync status=none 2>/dev/null; then
+    pass "a 1 MB project limit refuses a 2 MB file (written as an unprivileged user)"
+  else
     fail "the test limit did not hold"
   fi
   rm -rf "$T"; setquota -P "$TEST_PROJECT" 0 0 0 0 / >/dev/null 2>&1 || true
