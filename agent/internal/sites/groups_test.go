@@ -76,8 +76,16 @@ func TestGroupLifecycle(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "memory.current"), []byte("314572800\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if g, _ := m.Groups(); len(g) != 1 || g[0].CPUUsec != -1 {
+		t.Fatalf("cpu without cpu.stat: %+v", g)
+	}
+	stat := "usage_usec 7250000\nuser_usec 5000000\nsystem_usec 2250000\nnr_periods 0\n"
+	if err := os.WriteFile(filepath.Join(dir, "cpu.stat"), []byte(stat), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	g, err := m.Groups()
-	if err != nil || len(g) != 1 || g[0].Name != "a12" || g[0].GroupLimits != l || len(g[0].Sites) != 1 || g[0].Sites[0] != id || g[0].MemUsed != 300 {
+	if err != nil || len(g) != 1 || g[0].Name != "a12" || g[0].GroupLimits != l || len(g[0].Sites) != 1 || g[0].Sites[0] != id || g[0].MemUsed != 300 ||
+		g[0].CPUUsec != 7250000 {
 		t.Fatalf("groups %+v %v", g, err)
 	}
 

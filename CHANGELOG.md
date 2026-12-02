@@ -3,6 +3,20 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.58.0] — 2026-12-02
+
+### For programs built on the panel (developers)
+Nothing new appears in the panel by itself in this release: no new menu or button. It adds to an extension point
+only (`panel/ext`), for programs that build on the panel.
+- **CPU time per website group** (GRP-03): every website group now reports the CPU time its websites used
+  (`Group.CPUUsec`, agent `cpu_usage_usec`, -1 = unknown). Two readings a while apart give the CPU share in between,
+  so such a program can show CPU use over time next to memory and disk ([grp-03.md](docs/design/grp-03.md)).
+
+### Fixed
+- **Settings → Update** now also shows a release published minutes ago. GitHub's release list can lag behind a new
+  release for a while; the panel now also asks GitHub for the latest release and adds it when the list does not
+  have it yet.
+
 ## [1.57.0] — 2026-12-02
 
 ### For programs built on the panel (developers)

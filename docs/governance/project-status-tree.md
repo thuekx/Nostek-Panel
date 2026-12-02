@@ -63,5 +63,6 @@ after AUTH-02
 ├── QUOTA-01 ext4 project quota on the root filesystem (host step, one reboot) ● LIVE 2026-12-02 20:22 WIB
 ├── HELP-02 guide with codes, id + en, search, error links (wave 1) ● LIVE v1.55.0 2026-12-02 00:06 WIB
 ├── GRP-02 disk limit per website group (ext4 project quota) ✓ BUILT v1.56.0 2026-12-02
-└── ACT-01 act as another user (extension point, audited, one hour) ✓ BUILT v1.57.0 2026-12-02
+├── ACT-01 act as another user (extension point, audited, one hour) ✓ BUILT v1.57.0 2026-12-02
+└── GRP-03 CPU time per website group (extension point) ✓ BUILT v1.58.0 2026-12-02
 ```

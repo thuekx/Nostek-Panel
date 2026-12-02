@@ -706,6 +706,7 @@ type Group struct {
 	Sites    []string `json:"sites"`
 	MemUsed  int      `json:"memory_used_mb"`
 	DiskUsed int      `json:"disk_used_mb"`
+	CPUUsec  int64    `json:"cpu_usage_usec"`
 }
 
 // Groups lists the website groups.

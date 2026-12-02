@@ -71,11 +71,14 @@ type GroupLimits struct {
 }
 
 // Group is a website group: its limits, its websites and the memory and disk space it uses now in MB (-1 = unknown).
+// CPUUsec is the CPU time its websites used so far in microseconds (-1 = unknown); two readings a while apart give
+// the CPU share in between (100% = one core).
 type Group struct {
 	Name string
 	GroupLimits
 	Sites             []string
 	MemUsed, DiskUsed int
+	CPUUsec           int64
 }
 
 // Host is what an extension may ask of the panel.
