@@ -5,27 +5,29 @@ MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixe
 
 ## [1.57.0] — 2026-12-02
 
-### Added
-- **Act as another user** (ACT-01), for programs built on the panel (`panel/ext`: `Host.ActAs`): an admin signed in
-  with two-factor login can open the panel as a user that is not an admin, to see what that user sees and help.
-  - Every page shows "You are acting as … (admin …)" with **Return to my account**.
+### For programs built on the panel (developers)
+Nothing new appears in the panel by itself in this release: no new menu or button. It adds an extension point only
+(`panel/ext`), for programs that build on the panel.
+- **`Host.ActAs`** (ACT-01): such a program can let an admin signed in with two-factor login open the panel as a user
+  that is not an admin, to see what that user sees and help.
+  - Every page then shows "You are acting as … (admin …)" with **Return to my account**.
   - Everything done meanwhile is in the audit log under the user and names the admin; starting and ending are
     logged under the admin.
   - The user's password, passkeys and two-factor login cannot be changed while acting.
-  - It ends after one hour, or when the admin is locked or removed. The panel itself does not offer it.
+  - It ends after one hour, or when the admin is locked or removed.
 
 ## [1.56.0] — 2026-12-02
 
-### Added
-- **Disk limit per website group** (GRP-02): a website group can now also limit the disk space of its websites
-  together (`disk_mb`, 0 = no limit), next to CPU, memory and processes. It counts everything in each website's
-  folder: files, uploads, its own database and the backups kept with it. A website at the limit cannot write more;
-  the other groups go on as before. The agent shows the disk space each group uses now.
+### For programs built on the panel (developers)
+Nothing new appears in the panel by itself in this release: no new menu or button. Website groups are made only by
+programs that build on the panel (`panel/ext`); this release lets them limit disk space too.
+- **Disk limit per website group** (GRP-02): a group can limit the disk space of its websites together
+  (`GroupLimits.Disk`, `disk_mb`, 0 = no limit), next to CPU, memory and processes. It counts everything in each
+  website's folder: files, uploads, its own database and the backups kept with it. A website at the limit cannot
+  write more; the other groups go on as before. `Group.DiskUsed` shows the space each group uses now.
   - It needs project quota on the server (host step QUOTA-01). Without it groups work as before and a disk limit is
     refused with a clear message.
   - The agent itself can still write past the limit, so a backup, restore or update never stops half way.
-  - For programs built on the panel (`panel/ext`): `GroupLimits.Disk` and `Group.DiskUsed`. The panel itself
-    does not make groups.
 
 ## [1.55.0] — 2026-11-28
 
