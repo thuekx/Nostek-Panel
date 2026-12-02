@@ -36,6 +36,7 @@ type Session struct {
 	MFAOK     bool
 	CreatedAt time.Time
 	LastSeen  time.Time
+	Actor     int64 // ACT-01: the admin acting as this user in this session (0 = the user itself)
 }
 
 type AuditEntry struct {
@@ -218,16 +219,29 @@ func (s *Store) ResetLoginFailures(userID int64) error {
 // ---- sessions
 
 func (s *Store) CreateSession(sess *Session) error {
-	_, err := s.DB.Exec(`INSERT INTO sessions(id,user_id,csrf,mfa_ok,created_at,last_seen) VALUES(?,?,?,?,?,?)`,
-		sess.ID, sess.UserID, sess.CSRF, b2i(sess.MFAOK), sess.CreatedAt.Unix(), sess.LastSeen.Unix())
-	return err
+	tx, err := s.DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.Exec(`INSERT INTO sessions(id,user_id,csrf,mfa_ok,created_at,last_seen) VALUES(?,?,?,?,?,?)`,
+		sess.ID, sess.UserID, sess.CSRF, b2i(sess.MFAOK), sess.CreatedAt.Unix(), sess.LastSeen.Unix()); err != nil {
+		return err
+	}
+	if sess.Actor > 0 { // ACT-01
+		if _, err := tx.Exec(`INSERT INTO session_actors(session_id,actor_id) VALUES(?,?)`, sess.ID, sess.Actor); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 func (s *Store) SessionByID(id string) (*Session, error) {
 	var sess Session
 	var mfa int
 	var c, l int64
-	err := s.DB.QueryRow(`SELECT id,user_id,csrf,mfa_ok,created_at,last_seen FROM sessions WHERE id=?`, id).Scan(&sess.ID, &sess.UserID, &sess.CSRF, &mfa, &c, &l)
+	err := s.DB.QueryRow(`SELECT s.id,s.user_id,s.csrf,s.mfa_ok,s.created_at,s.last_seen,COALESCE(a.actor_id,0) FROM sessions s
+		LEFT JOIN session_actors a ON a.session_id=s.id WHERE s.id=?`, id).Scan(&sess.ID, &sess.UserID, &sess.CSRF, &mfa, &c, &l, &sess.Actor)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

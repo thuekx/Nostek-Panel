@@ -1972,5 +1972,9 @@
   "help.admin.help": "Only admins see these articles.",
   "help.tier.admin": "Admins only",
   "help.why": "Why? Read the fix",
-  "help.incident": "Incident code %s · %s"
+  "help.incident": "Incident code %s · %s",
+  "act.banner": "You are acting as %s (admin %s). Everything you do is in the audit log under your name too.",
+  "act.return": "Return to my account",
+  "act.blocked.title": "Not while acting as this user",
+  "act.blocked.lead": "The user's password, passkeys and two-factor login can only be changed by the user."
 }

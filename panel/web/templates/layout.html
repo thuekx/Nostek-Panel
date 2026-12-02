@@ -35,6 +35,7 @@
   </div>
 </aside>
 <main class="main">
+  {{if .ActingFor}}<div class="banner warn act-banner" role="status">{{t .Lang "act.banner" .User.Email .ActingFor}} <form method="post" action="/act/return" class="inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="ghost" type="submit">{{t .Lang "act.return"}}</button></form></div>{{end}}
   <header class="top">
     <h1 data-anim="title">{{.Title}}</h1>
     <div class="top-right">{{if .Guide}}<a class="guide-link" href="/help/{{.Guide}}">{{template "ico-book"}}<span>{{t .Lang "help.guide"}}</span></a>{{end}}<span class="clock">{{.Now}}</span><span class="prefs">{{template "themeform" .}}{{template "langform" .}}</span></div>
