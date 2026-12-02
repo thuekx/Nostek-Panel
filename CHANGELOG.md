@@ -3,6 +3,18 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.60.0] — 2026-12-03
+
+### Changed
+- **New confirmation window** (DLG-01): every "Are you sure?" question in the panel now opens in the panel's own
+  window instead of the browser's plain grey box. It matches the light or dark theme and the chosen accent colour,
+  slides in with a short animation, and its title and button carry the name of the action (for example
+  **Update now**). Actions that remove or turn something off show a red warning sign and a red button, and start
+  on **Cancel**, so a quick Enter never deletes anything. Esc, **Cancel** or a click outside the window closes it.
+  On a phone the buttons fill the width at the bottom of the screen. With "reduce motion" switched on in the
+  device settings the window opens without animation.
+- **API keys:** the **Revoke** button is now red, like other actions that cannot be undone.
+
 ## [1.58.0] — 2026-12-02
 
 ### For programs built on the panel (developers)

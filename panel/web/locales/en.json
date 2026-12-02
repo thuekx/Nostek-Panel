@@ -1038,6 +1038,8 @@
   "sbk.step.finish": "File sealed",
   "sbk.step.now.finish": "Sealing the file…",
   "toast.close": "Close",
+  "dlg.cancel": "Cancel",
+  "dlg.ok": "Continue",
   "reveal.copied": "Copied",
   "reveal.copyfail": "Copy failed: the text is selected, press Ctrl+C",
   "sec.tab": "Security",
