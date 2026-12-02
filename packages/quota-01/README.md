@@ -10,4 +10,8 @@ sudo bash quota-01.sh VERIFY    --ack QUOTA-01 --expect-ip <ip> --expect-host <n
 sudo bash quota-01.sh REVERT    --ack QUOTA-01 --expect-ip <ip> --expect-host <name>   # before the reboot only
 ```
 
+The host must have the name `--expect-host`, and `--expect-ip` must be either on one of its interfaces or its public
+address (a server behind the provider's NAT, looked up at api.ipify.org or ifconfig.me). Anything else is refused and
+nothing is done.
+
 `quota-01.lock` holds the script's SHA-256; a runbook checks it before running the script.
