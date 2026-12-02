@@ -21,6 +21,13 @@ func TestUpdateRoutes(t *testing.T) {
 	if code != 200 || len(rel) != 1 || !strings.Contains(out["ready"].(string), "not fully installed") {
 		t.Fatalf("view %d %v", code, out)
 	}
+	// "Check again" in the panel asks with fresh=1; nothing else is taken
+	if code, out := do(t, c, "GET", "/v1/update?fresh=1", ""); code != 200 {
+		t.Fatalf("fresh: %d %v", code, out)
+	}
+	if code, out := do(t, c, "GET", "/v1/update?x=1", ""); code != 400 {
+		t.Fatalf("unknown parameter: %d %v", code, out)
+	}
 	for _, body := range []string{`{"tag":"v1.38.0","x":1}`, `{"tag":"` + strings.Repeat("v", 41) + `"}`, `{"tag":"v1.38.0"}`, `{"tag":"main"}`} {
 		if code, out := do(t, c, "POST", "/v1/update", body); code != 400 {
 			t.Fatalf("%s: %d %v", body, code, out)
