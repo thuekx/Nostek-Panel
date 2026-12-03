@@ -253,6 +253,23 @@
       parts.ok.addEventListener("click", function () { hide(true); });
       dlg.addEventListener("cancel", function (e) { e.preventDefault(); hide(false); });
       dlg.addEventListener("click", function (e) { if (e.target === dlg) hide(false); });
+      // DLG-02: Esc and Tab also work when a browser left the dialog out of the modal top layer
+      dlg.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { e.preventDefault(); hide(false); return; }
+        if (e.key !== "Tab") return;
+        var first = parts.no, last = parts.ok;
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      });
+    }
+    function modal() {
+      // DLG-02: open as a modal; if the browser still shows it outside the top layer (Firefox did on the first
+      // click), close and open it once more. The CSS centres and dims it either way.
+      if (dlg.open) dlg.close();
+      try { dlg.showModal(); } catch (err) { dlg.setAttribute("open", ""); }
+      var isModal = true;
+      try { isModal = dlg.matches(":modal"); } catch (err) { /* old browsers: no :modal selector */ }
+      if (!isModal) { dlg.close(); try { dlg.showModal(); } catch (err) { dlg.setAttribute("open", ""); } }
     }
     function label(b) {
       var x = (b.textContent || b.value || "").replace(/\s+/g, " ").trim();
@@ -268,7 +285,7 @@
       parts.m.textContent = text;
       parts.ok.textContent = label(b);
       parts.ok.className = "dlg-ok " + (danger ? "danger-solid" : "primary");
-      dlg.showModal();
+      modal();
       // a red action starts on Cancel, so a quick Enter never deletes; other actions start on the action itself
       (danger ? parts.no : parts.ok).focus();
       if (reduce || !window.Motion) return;
@@ -284,16 +301,16 @@
       var b = pending; pending = null;
       function done() {
         dlg.close();
-        dlg.classList.remove("dlg-out");
         closing = false;
         if (ok && b) { b.setAttribute("data-confirmed", "1"); b.click(); }
         else if (b && b.focus) b.focus();
       }
       if (reduce || !window.Motion) { done(); return; }
-      dlg.classList.add("dlg-out");
       window.Motion.animate(parts.card, { opacity: 0, y: 12, scale: 0.96 }, { duration: 0.16, ease: "easeIn" });
       window.Motion.animate(dlg, { opacity: 0 }, { duration: 0.18 }).then(done, done);
     }
+    // DLG-02: build the dialog with the page, so the first click opens a dialog that is already in place
+    if (typeof HTMLDialogElement === "function" && document.querySelector("[data-confirm]")) build();
     document.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest("button, input[type=submit], input[type=image]");
       if (!b || b.disabled || (b.type !== "submit" && b.type !== "image") || !b.form) return;
