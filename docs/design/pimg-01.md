@@ -1,6 +1,6 @@
 # PIMG-01 — run a panel image built elsewhere
 
-Status: BUILT v1.62.0 (2026-12-03). Builds on PANEL-01 (core stack) and EXT-01 (the panel as a Go library).
+Status: BUILT v1.62.0 (2026-12-04). Builds on PANEL-01 (core stack) and EXT-01 (the panel as a Go library).
 
 ## Why
 A program built on the panel (EXT-01) ships its own panel binary: the panel plus its extension, built from the same

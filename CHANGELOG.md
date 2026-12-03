@@ -3,7 +3,7 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
-## [1.62.0] — 2026-12-03
+## [1.62.0] — 2026-12-04
 
 ### For programs built on the panel (developers)
 Nothing new appears in the panel by itself in this release: no new menu or button. It adds an install option only,
@@ -13,6 +13,14 @@ for programs that build on the panel.
   The image `REPO:vX.Y.Z` is pulled, must carry the label `id.nostek.panel.revision` with the commit, and runs by its
   digest. The choice is kept for later updates, also from Settings → Update; `--panel-image none` goes back to
   building on the server ([pimg-01.md](docs/design/pimg-01.md)).
+
+## [1.61.1] — 2026-12-04
+
+### Fixed
+- **Confirmation window at the top of the page** (DLG-02): in Firefox the first "Are you sure?" window after
+  opening a page could appear at the top of the page, without the dimmed background; only the second click showed
+  it in the middle. The window is now ready as soon as the page loads, always opens in the middle of the screen
+  with the dimmed, blurred background, and Esc and Tab keep working in it.
 
 ## [1.61.0] — 2026-12-03
 
