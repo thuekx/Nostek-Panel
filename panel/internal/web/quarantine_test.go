@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/alert"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/alert"
 )
 
 const qid = "q0123456789abcdef"

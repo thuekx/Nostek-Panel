@@ -20,9 +20,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/auth"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/store"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/auth"
+	"github.com/thuekx/nostek-panel/panel/internal/store"
 )
 
 const (

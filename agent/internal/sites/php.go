@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/catalog"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/catalog"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 // PHPChoice is one PHP version a website can move to, as the panel shows it.

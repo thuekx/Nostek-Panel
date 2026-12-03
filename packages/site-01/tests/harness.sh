@@ -419,7 +419,8 @@ api POST /v1/sites/d-example-test/laravel/artisan '{"op":"migrate"}'; ok "no art
 
 # --- APP-02 Node.js: built from the website's own files (the starter app has no dependencies, so no registry is
 # needed), redeploy, a failing build keeps the live release, rollback. Then from Git (this repository's test app)
-# when HARNESS_NODE_GIT_BRANCH names a branch that is on GitHub (the repo's own check sets it).
+# when HARNESS_NODE_GIT_BRANCH names a branch that is on GitHub (the repo's own check sets it, and
+# HARNESS_NODE_GIT_REPO to the repository it runs in).
 app_get() { local o; o="$(docker run --rm --network nostek-edge "$CURL_IMG" -s --max-time 20 -H "Host: $2" -H 'X-Forwarded-Proto: https' "http://np-site-$1-app-1:3000$3")"; printf '%s\n' "$o" 2>/dev/null || true; }
 printf '%s f-example-test.%s %s\n' "$IP" "$ZONE" "$MARK" >> /etc/hosts
 api POST /v1/sites '{"app":"node","domain":"f.example.test","aliases":[],"primary":"domain","server":"","php":"","admin_email":"","title":"Situs F","version":"24","source":"files"}'; JF="$(grep -o '"job":"[^"]*"' <<<"$BODY" | cut -d'"' -f4)"
@@ -500,7 +501,7 @@ KEPT=$((KEPT+1)); NODEGIT=skipped
 if [ -n "${HARNESS_NODE_GIT_BRANCH:-}" ]; then
   NODEGIT=tested; KEPT=$((KEPT+1))
   printf '%s g-example-test.%s %s\n' "$IP" "$ZONE" "$MARK" >> /etc/hosts
-  api POST /v1/sites "{\"app\":\"node\",\"domain\":\"g.example.test\",\"aliases\":[],\"primary\":\"domain\",\"server\":\"\",\"php\":\"\",\"admin_email\":\"\",\"title\":\"\",\"version\":\"22\",\"repo\":\"https://github.com/thuekx/docker-panel-VPS.git\",\"branch\":\"$HARNESS_NODE_GIT_BRANCH\",\"dir\":\"packages/site-01/tests/node-app\"}"; JG="$(grep -o '"job":"[^"]*"' <<<"$BODY" | cut -d'"' -f4)"
+  api POST /v1/sites "{\"app\":\"node\",\"domain\":\"g.example.test\",\"aliases\":[],\"primary\":\"domain\",\"server\":\"\",\"php\":\"\",\"admin_email\":\"\",\"title\":\"\",\"version\":\"22\",\"repo\":\"${HARNESS_NODE_GIT_REPO:-https://github.com/thuekx/Nostek-Panel.git}\",\"branch\":\"$HARNESS_NODE_GIT_BRANCH\",\"dir\":\"packages/site-01/tests/node-app\"}"; JG="$(grep -o '"job":"[^"]*"' <<<"$BODY" | cut -d'"' -f4)"
   ok "Node.js site built from Git (subfolder) with its build step" '[ "$CODE" = 202 ] && [ "$(wait_job "$JG" 200)" = done ] && app_get g-example-test g-example-test.$ZONE / | grep -q "node-app ok | built by npm run build | uid 33 | port 3000"'
   api GET /v1/sites/g-example-test/deploys; ok "history holds the commit of the branch" 'grep -q "\"commit\":\"[0-9a-f]\{40\}\"" <<<"$BODY" && ! grep -q "github.com" "$SITE01_TEST_ROOT/srv/nostek/sites/g-example-test/compose.yml"'
   # APP-02c auto-deploy: a signed push to the branch deploys, anything else does not

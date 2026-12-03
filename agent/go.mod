@@ -1,4 +1,4 @@
-module github.com/thuekx/docker-panel-VPS/agent
+module github.com/thuekx/nostek-panel/agent
 
 go 1.26.0
 

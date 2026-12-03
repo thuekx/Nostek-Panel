@@ -13,7 +13,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
 const sftpPassMin = 12 // SFTP is open to the internet: longer than a protected folder's password

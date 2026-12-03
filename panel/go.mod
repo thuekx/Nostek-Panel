@@ -1,4 +1,4 @@
-module github.com/thuekx/docker-panel-VPS/panel
+module github.com/thuekx/nostek-panel/panel
 
 go 1.26.0
 

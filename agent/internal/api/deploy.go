@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/sites"
+	"github.com/thuekx/nostek-panel/agent/internal/sites"
 )
 
 func release(r *http.Request) (int, error) {

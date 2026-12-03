@@ -26,7 +26,7 @@ STATE_DIR="$VARLIB/panel-01"
 BACKUP_ROOT="$R/var/backups/nostek/panel-01"
 HOST02_STATE="$VARLIB/host-02/state"
 INST01_STATE="$VARLIB/inst-01/state"
-REPO_URL="https://github.com/thuekx/docker-panel-VPS.git"
+REPO_URL="https://github.com/thuekx/Nostek-Panel.git"
 ACME_CA=""; TLS_TEST=0
 if [ -n "$R" ]; then   # test hooks: only active with a test root
   REPO_URL="${PANEL01_TEST_REPO:-$REPO_URL}"; ACME_CA="${PANEL01_TEST_ACME_CA:-}"; TLS_TEST=1

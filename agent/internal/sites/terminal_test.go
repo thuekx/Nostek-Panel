@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 func TestTerminalTarget(t *testing.T) {

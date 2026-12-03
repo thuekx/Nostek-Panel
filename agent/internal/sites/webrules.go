@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 // ErrorCodes are the codes that can get a page of their own.

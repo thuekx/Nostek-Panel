@@ -14,8 +14,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/authlog"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/sftpd"
+	"github.com/thuekx/nostek-panel/panel/internal/authlog"
+	"github.com/thuekx/nostek-panel/panel/internal/sftpd"
 )
 
 var version = "dev"

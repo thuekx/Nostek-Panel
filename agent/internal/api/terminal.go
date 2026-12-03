@@ -19,7 +19,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/creack/pty"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/sites"
+	"github.com/thuekx/nostek-panel/agent/internal/sites"
 )
 
 func (s *Server) terminal(w http.ResponseWriter, r *http.Request) {

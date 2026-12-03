@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
 // domains answers the domain routes of the fake agent.

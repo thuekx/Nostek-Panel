@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
 func (f *fakeAgent) system(r *http.Request, write func(int, any)) {

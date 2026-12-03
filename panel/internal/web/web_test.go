@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/auth"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/store"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/sysinfo"
-	webassets "github.com/thuekx/docker-panel-VPS/panel/web"
+	"github.com/thuekx/nostek-panel/panel/internal/auth"
+	"github.com/thuekx/nostek-panel/panel/internal/store"
+	"github.com/thuekx/nostek-panel/panel/internal/sysinfo"
+	webassets "github.com/thuekx/nostek-panel/panel/web"
 )
 
 type env struct {

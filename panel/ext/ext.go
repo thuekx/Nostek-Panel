@@ -1,5 +1,5 @@
 // Package ext holds the extension points of the panel (EXT-01): an add-on built on the panel, as a Go program that
-// imports github.com/thuekx/docker-panel-VPS/panel/app, can let people other than the server's admin sign in and use
+// imports github.com/thuekx/nostek-panel/panel/app, can let people other than the server's admin sign in and use
 // only the websites it allows them, and can add its own pages. The panel works fully without any extension: every
 // field is optional and a user that is not an admin can do nothing unless an extension allows it.
 //

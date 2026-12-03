@@ -32,7 +32,7 @@ REVERT_SECONDS=600
 DOCKER_FPR="9DC858229FC7DD38854AE2D88D81803C0EBFCD88"   # the same key signs the Ubuntu and the Debian repository
 DISTRO="ubuntu"   # set by the system check: ubuntu | debian (INST-02); picks the Docker repository
 ARCH=""           # set by the system check: amd64 | arm64
-REPO_URL="https://github.com/thuekx/docker-panel-VPS.git"
+REPO_URL="https://github.com/thuekx/Nostek-Panel.git"
 if [ -n "$R" ]; then REPO_URL="${INST01_TEST_REPO:-$REPO_URL}"; fi   # test hook: only with a test root
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l
 APT_OPTS=(-q -y -o Dpkg::Use-Pty=0 -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)

@@ -14,10 +14,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/audit"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/catalog"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/sites"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/audit"
+	"github.com/thuekx/nostek-panel/agent/internal/catalog"
+	"github.com/thuekx/nostek-panel/agent/internal/sites"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 // MaxBody is the largest request body accepted.

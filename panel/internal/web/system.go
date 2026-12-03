@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
 var coreNameRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,40}$`)

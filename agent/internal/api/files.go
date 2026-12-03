@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/sites"
+	"github.com/thuekx/nostek-panel/agent/internal/sites"
 )
 
 // queryRoute tells which routes take query parameters (each handler checks its own keys).

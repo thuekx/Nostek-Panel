@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
 var backupNameRe = regexp.MustCompile(`^(manual|daily|before-restore|before-update|before-migrate|before-php)-[0-9]{8}-[0-9]{6}\.tar\.gz$`)

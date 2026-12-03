@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/catalog"
+	"github.com/thuekx/nostek-panel/agent/internal/catalog"
 )
 
 // Limits on what one request may carry.

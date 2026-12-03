@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
 const maxHookBody = 1 << 20 // the agent refuses larger deliveries too

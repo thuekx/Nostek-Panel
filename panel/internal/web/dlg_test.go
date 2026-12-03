@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	webassets "github.com/thuekx/docker-panel-VPS/panel/web"
+	webassets "github.com/thuekx/nostek-panel/panel/web"
 )
 
 // DLG-01: every confirmation uses the panel's own dialog; the browser's confirm() box stays only as the fallback

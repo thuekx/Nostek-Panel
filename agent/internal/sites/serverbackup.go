@@ -31,8 +31,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/npbk"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/npbk"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 const (

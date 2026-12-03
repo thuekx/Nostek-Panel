@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/npbk"
+	"github.com/thuekx/nostek-panel/agent/internal/npbk"
 )
 
 func TestScheduleDue(t *testing.T) {

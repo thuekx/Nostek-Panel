@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/audit"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/sites"
+	"github.com/thuekx/nostek-panel/agent/internal/audit"
+	"github.com/thuekx/nostek-panel/agent/internal/sites"
 )
 
 type nopRunner struct{}

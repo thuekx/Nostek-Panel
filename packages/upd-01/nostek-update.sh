@@ -21,7 +21,7 @@ PANEL_DB="$NOSTEK/panel/panel.db"
 VARLIB="$R/var/lib/nostek"
 STATE_DIR="$VARLIB/upd-01"
 LOG="$R/var/log/nostek-update.log"
-REPO_URL="https://github.com/thuekx/docker-panel-VPS.git"
+REPO_URL="https://github.com/thuekx/Nostek-Panel.git"
 DOCKER=docker
 if [ -n "$R" ]; then REPO_URL="${UPD01_TEST_REPO:-$REPO_URL}"; DOCKER="${UPD01_TEST_DOCKER:-true}"; fi
 PANEL_UID=65532

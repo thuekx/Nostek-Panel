@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/waf"
+	"github.com/thuekx/nostek-panel/panel/internal/waf"
 )
 
 var version = "dev"

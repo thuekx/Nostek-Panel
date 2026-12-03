@@ -23,7 +23,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 // MaxPendingKeys bounds deploy keys made for websites not created yet; they are removed after PendingKeyTTL.

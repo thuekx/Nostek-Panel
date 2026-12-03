@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/ext"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/auth"
+	"github.com/thuekx/nostek-panel/panel/ext"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/auth"
 )
 
 // testExt is a small extension: role "customer" may use voltix-id only, makes websites unless the domain is

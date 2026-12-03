@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 func limitsOfSite(t *testing.T, m *Manager, id string) map[string]ServiceRAM {
