@@ -11,6 +11,11 @@ Nothing new appears in the panel by itself in this release: no new menu or butto
 - **Trash** (EXT-02): such a program can list the deleted websites that can still be restored (`Host.Trash`) and
   bring one back (`Host.RestoreSite`), as an admin can on the Websites page ([ext-02.md](docs/design/ext-02.md)).
 
+## [1.59.0] — not released
+
+This number was skipped: the trash for programs built on the panel was planned as 1.59.0 but came after 1.60.0, so
+it is released as 1.61.0 to keep the releases in order.
+
 ## [1.60.0] — 2026-12-03
 
 ### Changed
