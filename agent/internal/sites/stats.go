@@ -35,19 +35,20 @@ const (
 var botRe = regexp.MustCompile(`(?i)bot|crawl|spider|slurp|curl|wget|python-requests|go-http-client|headless|monitor|uptime|scan|fetch|http-client|java/|okhttp|^$`)
 
 type statDay struct {
-	Day      string         `json:"d"` // 2006-01-02 in WIB
-	Req      int            `json:"req"`
-	Bot      int            `json:"bot"`
-	Bytes    int64          `json:"bytes"`
-	S2       int            `json:"s2"`
-	S3       int            `json:"s3"`
-	S4       int            `json:"s4"`
-	S5       int            `json:"s5"`
-	Visitors int            `json:"v"`
-	Hours    [24]int        `json:"h"`
-	Paths    map[string]int `json:"p"`
-	Refs     map[string]int `json:"r"`
-	Errors   map[string]int `json:"e"` // "404 /path"
+	Day       string         `json:"d"` // 2006-01-02 in WIB
+	Req       int            `json:"req"`
+	Bot       int            `json:"bot"`
+	Bytes     int64          `json:"bytes"`
+	S2        int            `json:"s2"`
+	S3        int            `json:"s3"`
+	S4        int            `json:"s4"`
+	S5        int            `json:"s5"`
+	Visitors  int            `json:"v"`
+	Hours     [24]int        `json:"h"`
+	Paths     map[string]int `json:"p"`
+	Refs      map[string]int `json:"r"`
+	Errors    map[string]int `json:"e"`           // "404 /path"
+	Countries map[string]int `json:"c,omitempty"` // visitors by country (ISO code, "-" = unknown), DASH-02 wave 2
 }
 
 type siteStats struct {
@@ -98,6 +99,8 @@ type statEntry struct {
 	bytes  int64
 	ref    string
 	ua     string
+	// DASH-02 wave 2: the country of the address, asked only for a new visitor of the day
+	country func(ip string) string
 }
 
 func ipHash(ip string) string {
@@ -207,8 +210,20 @@ func (s *siteStats) add(e statEntry, own func(string) bool) {
 		d.Bot++
 	} else {
 		if d == s.Days[len(s.Days)-1] && len(s.seen) < statSeenMax {
-			s.seen[ipHash(e.ip)] = true
-			d.Visitors = len(s.seen)
+			if h := ipHash(e.ip); !s.seen[h] {
+				s.seen[h] = true
+				d.Visitors = len(s.seen)
+				if e.country != nil {
+					cc := e.country(e.ip)
+					if cc == "" {
+						cc = "-"
+					}
+					if d.Countries == nil {
+						d.Countries = map[string]int{}
+					}
+					d.Countries[cc]++
+				}
+			}
 		}
 		if e.status < 400 {
 			d.Paths[path]++
@@ -315,6 +330,9 @@ type MetricsView struct {
 	Refs   []StatCount   `json:"refs"`
 	Errors []StatCount   `json:"errors"`
 	Raw    []string      `json:"raw"` // newest last
+	// DASH-02 wave 2: visitors by country over the range (busiest first, "-" = unknown) and the database in use
+	Countries []StatCount `json:"countries"`
+	Geo       GeoStatus   `json:"geo"`
 }
 
 func topOf(c map[string]int, n int) []StatCount {
@@ -337,7 +355,7 @@ func (m *Manager) Metrics(id string, days int) (MetricsView, error) {
 	if days != 1 && days != 31 {
 		days = 7
 	}
-	v := MetricsView{Range: days, Days: []StatDayView{}, Pages: []StatCount{}, Refs: []StatCount{}, Errors: []StatCount{}, Raw: []string{}}
+	v := MetricsView{Range: days, Days: []StatDayView{}, Pages: []StatCount{}, Refs: []StatCount{}, Errors: []StatCount{}, Raw: []string{}, Geo: m.Geo()}
 	if _, err := os.Stat(m.accessLog()); err == nil {
 		v.Active = true
 	}
@@ -351,7 +369,7 @@ func (m *Manager) Metrics(id string, days int) (MetricsView, error) {
 	}
 	now := m.now().In(wib)
 	today := now.Format("2006-01-02")
-	pages, refs, errs := map[string]int{}, map[string]int{}, map[string]int{}
+	pages, refs, errs, ccs := map[string]int{}, map[string]int{}, map[string]int{}, map[string]int{}
 	for i := days - 1; i >= 0; i-- {
 		day := now.AddDate(0, 0, -i).Format("2006-01-02")
 		r := StatDayView{Day: day}
@@ -366,6 +384,9 @@ func (m *Manager) Metrics(id string, days int) (MetricsView, error) {
 			for k, n := range d.Errors {
 				errs[k] += n
 			}
+			for k, n := range d.Countries {
+				ccs[k] += n
+			}
 			if day == today {
 				v.Hours = d.Hours
 			}
@@ -379,6 +400,7 @@ func (m *Manager) Metrics(id string, days int) (MetricsView, error) {
 		t.S2, t.S3, t.S4, t.S5 = t.S2+r.S2, t.S3+r.S3, t.S4+r.S4, t.S5+r.S5
 	}
 	v.Pages, v.Refs, v.Errors = topOf(pages, statShown), topOf(refs, statShown), topOf(errs, statShown)
+	v.Countries = topOf(ccs, statShown)
 	v.Raw = append(v.Raw, s.Raw...)
 	return v, nil
 }
@@ -404,6 +426,8 @@ type TrafficView struct {
 	Today     StatDayView   `json:"today"`
 	Yesterday StatDayView   `json:"yesterday"`
 	Sites     []TrafficSite `json:"sites"`
+	Countries []StatCount   `json:"countries"` // visitors by country today, all websites
+	Geo       GeoStatus     `json:"geo"`
 }
 
 func addDay(t *StatDayView, d *statDay) {
@@ -425,7 +449,8 @@ func (m *Manager) Traffic() (TrafficView, error) {
 	}
 	now := m.now().In(wib)
 	today, yday := now.Format("2006-01-02"), now.AddDate(0, 0, -1).Format("2006-01-02")
-	v := TrafficView{Hours: make([]TrafficHour, 24), Sites: []TrafficSite{}, Today: StatDayView{Day: today}, Yesterday: StatDayView{Day: yday}}
+	v := TrafficView{Hours: make([]TrafficHour, 24), Sites: []TrafficSite{}, Today: StatDayView{Day: today}, Yesterday: StatDayView{Day: yday}, Geo: m.Geo()}
+	ccs := map[string]int{}
 	if _, err := os.Stat(m.accessLog()); err == nil {
 		v.Active = true
 	}
@@ -449,6 +474,11 @@ func (m *Manager) Traffic() (TrafficView, error) {
 		}
 		addDay(&v.Today, byDay[today])
 		addDay(&v.Yesterday, byDay[yday])
+		if d := byDay[today]; d != nil {
+			for k, n := range d.Countries {
+				ccs[k] += n
+			}
+		}
 		for i := range v.Hours {
 			t := time.Unix(v.Hours[i].At, 0).In(wib)
 			if d := byDay[t.Format("2006-01-02")]; d != nil {
@@ -457,6 +487,7 @@ func (m *Manager) Traffic() (TrafficView, error) {
 		}
 		v.Sites = append(v.Sites, ts)
 	}
+	v.Countries = topOf(ccs, statShown)
 	sort.SliceStable(v.Sites, func(i, j int) bool {
 		a, b := v.Sites[i].Today.Requests, v.Sites[j].Today.Requests
 		return a > b || (a == b && v.Sites[i].ID < v.Sites[j].ID)

@@ -279,7 +279,7 @@ func (m *Manager) ReadLogins() error {
 		ip := a.Unmap().String()
 		// OPS-01: every visit counts in the statistics
 		m.statSite(stats, id).add(statEntry{at: at, ip: ip, method: e.RequestMethod, path: e.RequestPath, status: e.DownstreamStatus,
-			bytes: e.DownstreamContentSize, ref: e.Referer, ua: e.UserAgent}, func(h string) bool { return hosts[h] == id })
+			bytes: e.DownstreamContentSize, ref: e.Referer, ua: e.UserAgent, country: m.country}, func(h string) bool { return hosts[h] == id })
 		p, _, _ := strings.Cut(e.RequestPath, "?")
 		if e.RequestMethod != "POST" || !loginRe.MatchString(p) {
 			continue

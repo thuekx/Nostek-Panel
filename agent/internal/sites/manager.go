@@ -127,7 +127,12 @@ type Manager struct {
 	watchOnce sync.Once
 	usage     *usageState
 	usageOnce sync.Once
-	upd       *updater // UPD-01
+	// DASH-02 wave 2: the country database, where it comes from and how (tests: a fake server)
+	geo     *geoState
+	geoOnce sync.Once
+	geoURL  string
+	geoHTTP *http.Client
+	upd     *updater // UPD-01
 	// SRV-01: the firewall trial timer, a test folder for /etc, and a hook told when a trial is undone
 	fwSt     fwState
 	srvEtc   string
