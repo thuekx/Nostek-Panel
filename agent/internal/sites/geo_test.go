@@ -23,7 +23,11 @@ func mmdb(t *testing.T, dbType string, nets map[byte]string) []byte {
 	str := func(s string) []byte { return append([]byte{byte(2<<5 | len(s))}, s...) }
 	mp := func(n int) []byte { return []byte{byte(7<<5 | n)} }
 	uint16v := func(v uint16) []byte { return []byte{5<<5 | 2, byte(v >> 8), byte(v)} }
-	uint32v := func(v uint32) []byte { b := []byte{6<<5 | 4, 0, 0, 0, 0}; binary.BigEndian.PutUint32(b[1:], v); return b }
+	uint32v := func(v uint32) []byte {
+		b := []byte{6<<5 | 4, 0, 0, 0, 0}
+		binary.BigEndian.PutUint32(b[1:], v)
+		return b
+	}
 	// data section: one record per country
 	var data []byte
 	off := map[string]int{}
