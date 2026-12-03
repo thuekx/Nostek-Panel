@@ -61,6 +61,7 @@ type fakeAgent struct {
 	appDB      bool
 	trash      []agent.Trashed
 	removed    []string
+	restored   []string
 	keys       int
 	repo       string // APP-02b: repository of the fake runtime site
 	dbEngine   string // APP-02b: engine of the fake site database
@@ -391,6 +392,11 @@ func (f *fakeAgent) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		write(404, map[string]string{"error": "auto-deploy is off for this website"})
 	case r.URL.Path == "/v1/sites/voltix-id/deploykey":
 		write(200, agent.DeployKey{Public: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey nostek-panel-deploy-0123456789abcdef", Fingerprint: "SHA256:testfp", HostKeys: []string{"ssh-ed25519 SHA256:hostfp"}})
+	case strings.HasPrefix(r.URL.Path, "/v1/trash/") && strings.HasSuffix(r.URL.Path, "/restore"):
+		e := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v1/trash/"), "/restore")
+		f.restored = append(f.restored, e)
+		id, _, _ := strings.Cut(e, ".")
+		write(200, map[string]any{"site": id})
 	case strings.HasPrefix(r.URL.Path, "/v1/trash/") && strings.HasSuffix(r.URL.Path, "/remove"):
 		f.removed = append(f.removed, strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v1/trash/"), "/remove"))
 		write(200, map[string]any{"ok": true})

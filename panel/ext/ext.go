@@ -15,6 +15,7 @@ import (
 	"context"
 	"html/template"
 	"net/http"
+	"time"
 )
 
 // RoleAdmin is the role of the server's admins; every other role is limited by Access.
@@ -64,6 +65,13 @@ type Site struct {
 	ID, Domain, App, Status string
 }
 
+// TrashedSite is a deleted website in the trash: Entry restores it until Purge, when it is removed for good.
+type TrashedSite struct {
+	Site
+	Entry          string
+	Deleted, Purge time.Time
+}
+
 // GroupLimits are the limits a website group shares: CPU (100 = one core), memory in MB, processes and the disk
 // space of its websites in MB (0 = no disk limit; a disk limit needs project quota on the server).
 type GroupLimits struct {
@@ -109,8 +117,13 @@ type Host interface {
 	Sites(ctx context.Context) ([]Site, error)
 	// SiteAction starts or stops a website ("start", "stop").
 	SiteAction(ctx context.Context, id, action string) error
-	// DeleteSite moves a website to the trash; it returns the job id.
+	// DeleteSite moves a website to the trash; it returns the trash entry.
 	DeleteSite(ctx context.Context, id string) (string, error)
+	// Trash lists the deleted websites that can still be restored.
+	Trash(ctx context.Context) ([]TrashedSite, error)
+	// RestoreSite brings a trash entry back (files, database, settings) and returns the website's id. It fails when
+	// a website with that id exists again.
+	RestoreSite(ctx context.Context, entry string) (string, error)
 	// Groups lists the website groups. A group's websites share its CPU, memory and process limits (each
 	// website's own limits still apply inside them).
 	Groups(ctx context.Context) ([]Group, error)
