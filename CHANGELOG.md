@@ -3,6 +3,14 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.61.1] — 2026-12-04
+
+### Fixed
+- **Confirmation window at the top of the page** (DLG-02): in Firefox the first "Are you sure?" window after
+  opening a page could appear at the top of the page, without the dimmed background; only the second click showed
+  it in the middle. The window is now ready as soon as the page loads, always opens in the middle of the screen
+  with the dimmed, blurred background, and Esc and Tab keep working in it.
+
 ## [1.61.0] — 2026-12-03
 
 ### For programs built on the panel (developers)

@@ -24,7 +24,9 @@ func TestConfirmDialog(t *testing.T) {
 			t.Errorf("app.js uses %s", bad)
 		}
 	}
-	for _, want := range []string{"showModal()", `createElement("dialog")`, `"aria-labelledby"`, "prefers-reduced-motion"} {
+	// DLG-02: built with the page, opened again as a modal when the browser left it out of the top layer
+	for _, want := range []string{"showModal()", `createElement("dialog")`, `"aria-labelledby"`, "prefers-reduced-motion",
+		`dlg.matches(":modal")`, `document.querySelector("[data-confirm]")) build();`, `e.key === "Escape"`} {
 		if !strings.Contains(s, want) {
 			t.Errorf("app.js lacks %q", want)
 		}
