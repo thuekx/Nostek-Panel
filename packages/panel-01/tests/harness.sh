@@ -15,7 +15,7 @@ cleanup() {
   docker network rm nostek-edge nostek-panel nostek-ctl >/dev/null 2>&1
   rm -rf "$TMP_ALL"
 }
-trap 'cleanup; docker rmi -f nostek/panel:v9.9.9 >/dev/null 2>&1' EXIT
+trap 'cleanup; docker rm -f np-test-registry >/dev/null 2>&1; docker rmi -f nostek/panel:v9.9.9 127.0.0.1:5000/team/panel:v9.9.9 127.0.0.1:5000/team/wrong:v9.9.9 >/dev/null 2>&1' EXIT
 new_env() {
   cleanup; TMP_ALL="$(mktemp -d)"
   T="$(mktemp -d "$TMP_ALL/t.XXXX")"
@@ -79,6 +79,23 @@ run UPDATE "${A[@]}" --src-commit "$COMMIT"; ok "update to the running commit re
 echo keep > "$PANEL01_TEST_ROOT/srv/nostek/panel/marker"
 run UPDATE "${A[@]}" --src-commit "$C2"; ok "update swaps to the new release, data kept" '[ $RC = 0 ] && has "RESULT PANEL-01 UPDATE PASS version=v9.9.9" && [ "$(phase)" = APPLIED ] && [ -f "$PANEL01_TEST_ROOT/srv/nostek/panel/marker" ] && [ "$(docker run --rm nostek/panel:v9.9.9 version)" = v9.9.9 ]'
 run VERIFY "${A[@]}"; ok "verify after update names the release" '[ $RC = 0 ] && has "version=v9.9.9"'
+# --- PIMG-01: a panel image built elsewhere from the same commit, pulled from a registry and run by its digest
+REG=127.0.0.1:5000/team
+# host network, no published port: PANEL-01 refuses other containers that publish ports
+docker run -d --name np-test-registry --network host -e REGISTRY_HTTP_ADDR=127.0.0.1:5000 registry@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373 >/dev/null
+for _ in $(seq 1 15); do curl -fs http://127.0.0.1:5000/v2/ >/dev/null && break; sleep 1; done
+printf 'FROM nostek/panel:v9.9.9\nLABEL id.nostek.panel.revision=%s\n' "$C2" | docker build -q -t "$REG/panel:v9.9.9" - >/dev/null
+printf 'FROM nostek/panel:v9.9.9\nLABEL id.nostek.panel.revision=%s\n' "$COMMIT" | docker build -q -t "$REG/wrong:v9.9.9" - >/dev/null
+docker push -q "$REG/panel:v9.9.9" >/dev/null && docker push -q "$REG/wrong:v9.9.9" >/dev/null
+envimg() { grep '^PANEL_IMAGE=' "$(CORE)/.env" | cut -d= -f2-; }
+run UPDATE "${A[@]}" --src-commit "$C2" --panel-image 'Team/Panel:v1'; ok "bad image repository refused" '[ $RC = 3 ]'
+run VERIFY "${A[@]}" --panel-image "$REG/panel"; ok "panel image only with APPLY or UPDATE" '[ $RC = 3 ]'
+run UPDATE "${A[@]}" --src-commit "$C2" --panel-image "$REG/wrong"; ok "an image of another commit is refused, the running one stays" '[ $RC = 1 ] && has "not $C2" && [ "$(envimg)" = nostek/panel:v9.9.9 ] && [ "$(phase)" = APPLIED ]'
+run UPDATE "${A[@]}" --src-commit "$C2" --panel-image "$REG/nothing"; ok "an image that cannot be pulled is refused" '[ $RC = 1 ] && has "cannot pull" && [ "$(envimg)" = nostek/panel:v9.9.9 ]'
+run UPDATE "${A[@]}" --src-commit "$C2" --panel-image "$REG/panel"; ok "the image built elsewhere runs by its digest" '[ $RC = 0 ] && [[ "$(envimg)" == "$REG/panel@sha256:"* ]] && docker inspect -f "{{.Config.Image}}" nostek-core-panel-1 | grep -q "^$REG/panel@sha256:" && grep -qx "panel_image=$REG/panel" "$PANEL01_TEST_ROOT/var/lib/nostek/panel-01/state"'
+run UPDATE "${A[@]}" --src-commit "$C2"; ok "the choice is kept: the running commit is not updated again" '[ $RC = 3 ] && [[ "$(envimg)" == "$REG/panel@sha256:"* ]]'
+run UPDATE "${A[@]}" --src-commit "$C2" --panel-image none; ok "none goes back to the image built here" '[ $RC = 0 ] && [ "$(envimg)" = nostek/panel:v9.9.9 ] && grep -qx "panel_image=none" "$PANEL01_TEST_ROOT/var/lib/nostek/panel-01/state"'
+
 # --- SITE-03: trusted proxies in front, changed without a new release, kept by later updates
 for bad in "0.0.0.0/0" "10.0.0.1;id" "not-an-ip"; do
   run UPDATE "${A[@]}" --src-commit "$C2" --trusted-proxies "$bad"; ok "trusted proxy $bad refused" '[ $RC = 3 ]'

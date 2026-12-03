@@ -7,6 +7,10 @@
 #        APPLY and UPDATE may add --trusted-proxies LIST|none: proxies or CDNs in front of this server whose
 #        X-Forwarded-For the edge believes (comma-separated addresses/networks; kept for later updates). UPDATE with
 #        the running commit and this option changes only that setting.
+#        APPLY and UPDATE may add --panel-image REPO|none (PIMG-01): run a panel image built elsewhere from the same
+#        panel commit (for example by a program built on the panel) instead of building one here. The image
+#        REPO:vX.Y.Z is pulled, must carry the label id.nostek.panel.revision = the commit, and runs by its digest.
+#        Kept for later updates; "none" goes back to building here.
 # Source is fetched by commit id and checked with git (the id is a hash of the content), images are pinned by digest.
 # Licence: MIT
 set -u   # no pipefail: "cmd | grep -q" must not fail on SIGPIPE
@@ -32,7 +36,7 @@ PANEL_UID=65532
 CERT_WAIT="${PANEL01_CERT_WAIT:-150}"
 
 MODE="${1:-}"; shift || true
-ACK=""; EXPECT_IP=""; EXPECT_HOST=""; DOMAIN=""; COMMIT=""; EMAIL=""; AUTO=0; TRUSTED=""
+ACK=""; EXPECT_IP=""; EXPECT_HOST=""; DOMAIN=""; COMMIT=""; EMAIL=""; AUTO=0; TRUSTED=""; PIMG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --ack) ACK="${2:-}"; shift 2 ;;
@@ -43,6 +47,7 @@ while [ $# -gt 0 ]; do
     --email) EMAIL="${2:-}"; shift 2 ;;
     --auto) AUTO=1; shift ;;
     --trusted-proxies) TRUSTED="${2:-}"; shift 2 ;;
+    --panel-image) PIMG="${2:-}"; shift 2 ;;
     *) echo "REFUSE unknown argument: $1"; exit 2 ;;
   esac
 done
@@ -95,6 +100,10 @@ check_invocation() {
       [ "$n" -le 50 ] || refuse "--trusted-proxies: at most 50 entries"
       TRUSTED="$(echo "${TRUSTED// /}" | tr -s ',' | sed 's/^,//;s/,$//')"
     fi
+  fi
+  if [ -n "$PIMG" ]; then
+    [ "$MODE" = APPLY ] || [ "$MODE" = UPDATE ] || refuse "--panel-image goes with APPLY or UPDATE"
+    [ "$PIMG" = none ] || [[ "$PIMG" =~ ^[a-z0-9]+([.-][a-z0-9]+)*(:[0-9]{1,5})?(/[a-z0-9]+([._-][a-z0-9]+)*){1,4}$ ]] || refuse "--panel-image must be an image repository such as registry.example.com/team/panel (no tag), or none"
   fi
   if [ "$MODE" = ADMIN-ROTATE ]; then [[ "$EMAIL" =~ ^[^@[:space:]]+@[^@[:space:]]+$ ]] || refuse "--email must be the admin e-mail"; fi
 }
@@ -183,9 +192,26 @@ fetch_source() {
 
 release_of() { tr -d '[:space:]' < "$SRC_ROOT/$COMMIT/VERSION" 2>/dev/null; }
 
+# img_repo is the image repository the panel runs from: the one given now, else the one kept ("" = built here).
+img_repo() {
+  local v="${PIMG:-$(state_get panel_image)}"
+  [ "$v" = none ] && v=""
+  echo "$v"
+}
+
 build_image() {
-  local tag rev
+  local tag rev repo dig
   REL="v$(release_of)"; tag="nostek/panel:$REL"
+  repo="$(img_repo)"
+  if [ -n "$repo" ]; then   # PIMG-01: an image built elsewhere from this commit, pinned by its digest
+    info "pulling $repo:$REL"
+    docker pull -q "$repo:$REL" >/dev/null 2>&1 || { echo "FAIL cannot pull $repo:$REL"; return 1; }
+    rev="$(docker image inspect -f '{{index .Config.Labels "id.nostek.panel.revision"}}' "$repo:$REL" 2>/dev/null)"
+    [ "$rev" = "$COMMIT" ] || { echo "FAIL $repo:$REL is built on panel commit ${rev:-unknown}, not $COMMIT"; return 1; }
+    dig="$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$repo:$REL" 2>/dev/null | grep -m1 -F "$repo@sha256:")"
+    [ -n "$dig" ] || { echo "FAIL $repo:$REL has no digest"; return 1; }
+    IMAGE="$dig"; pass "image $dig pulled (panel commit $COMMIT)"; return 0
+  fi
   IMAGE="$tag"
   rev="$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$tag" 2>/dev/null)"
   if [ "$rev" = "$COMMIT" ]; then pass "image $tag already built from $COMMIT"; return 0; fi
@@ -284,7 +310,7 @@ update() {
   check_host
   PREV_PHASE="$(state_get phase)"
   [ "$PREV_PHASE" = APPLIED ] || refuse "panel not applied (phase=$PREV_PHASE); use APPLY"
-  if [ "$(state_get commit)" = "$COMMIT" ]; then
+  if [ "$(state_get commit)" = "$COMMIT" ] && { [ -z "$PIMG" ] || [ "$PIMG" = "$(state_get panel_image)" ]; }; then
     [ -n "$TRUSTED" ] || refuse "already running commit $COMMIT"
     proxies_only
   fi
@@ -340,6 +366,7 @@ start_core() {
   if [ "$cert" = pending ]; then warn "certificate not issued yet; VERIFY will check again"; else pass "certificate $cert"; fi
   state_set phase APPLIED; state_set release "$REL"
   [ -n "$TRUSTED" ] && state_set trusted_proxies "$TRUSTED"
+  [ -n "$PIMG" ] && state_set panel_image "$PIMG"
   summary "PASS" "Nostek Panel $REL running at https://$DOMAIN" "certificate: $cert" "NEXT first install: run SETUP-LINK; admin already exists: just log in"
   echo "RESULT $STEP $MODE PASS version=$REL cert=$cert"; exit 0
 }
