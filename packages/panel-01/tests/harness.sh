@@ -81,7 +81,8 @@ run UPDATE "${A[@]}" --src-commit "$C2"; ok "update swaps to the new release, da
 run VERIFY "${A[@]}"; ok "verify after update names the release" '[ $RC = 0 ] && has "version=v9.9.9"'
 # --- PIMG-01: a panel image built elsewhere from the same commit, pulled from a registry and run by its digest
 REG=127.0.0.1:5000/team
-docker run -d --name np-test-registry -p 127.0.0.1:5000:5000 registry@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373 >/dev/null
+# host network, no published port: PANEL-01 refuses other containers that publish ports
+docker run -d --name np-test-registry --network host -e REGISTRY_HTTP_ADDR=127.0.0.1:5000 registry@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373 >/dev/null
 for _ in $(seq 1 15); do curl -fs http://127.0.0.1:5000/v2/ >/dev/null && break; sleep 1; done
 printf 'FROM nostek/panel:v9.9.9\nLABEL id.nostek.panel.revision=%s\n' "$C2" | docker build -q -t "$REG/panel:v9.9.9" - >/dev/null
 printf 'FROM nostek/panel:v9.9.9\nLABEL id.nostek.panel.revision=%s\n' "$COMMIT" | docker build -q -t "$REG/wrong:v9.9.9" - >/dev/null
