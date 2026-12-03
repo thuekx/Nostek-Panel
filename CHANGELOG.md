@@ -3,6 +3,14 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.63.0] — 2026-12-04
+
+### For programs built on the panel (developers)
+Nothing new appears in the panel by itself in this release: no new menu or button.
+- **Server identity** (EXT-03): the panel container now sees the server's machine id (`/etc/machine-id`, read
+  only), so a program built on the panel can recognise the server it runs on, for example for a licence check. The
+  panel itself does not use it ([ext-03.md](docs/design/ext-03.md)).
+
 ## [1.62.0] — 2026-12-04
 
 ### For programs built on the panel (developers)
