@@ -3,7 +3,7 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
-## [1.63.0] — 2026-12-04
+## [1.65.0] — 2026-12-04
 
 ### For programs built on the panel (developers)
 Nothing new appears in the panel by itself in this release: no new menu or button.

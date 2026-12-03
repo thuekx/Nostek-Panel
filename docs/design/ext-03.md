@@ -1,6 +1,6 @@
 # EXT-03 — server identity for programs built on the panel
 
-Status: BUILT v1.63.0 (2026-12-04). Builds on EXT-01 (extension points) and PIMG-01 (panel image built elsewhere).
+Status: BUILT v1.65.0 (2026-12-04). Builds on EXT-01 (extension points) and PIMG-01 (panel image built elsewhere).
 
 ## Why
 A program built on the panel may need to recognise the server it runs on, for example to tie a licence to one
