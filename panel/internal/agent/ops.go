@@ -124,6 +124,9 @@ type UsagePoint struct {
 	Mem  int64   `json:"mem"`
 	Disk float64 `json:"disk"`
 	Load float64 `json:"load"`
+	Rx   float64 `json:"rx"`  // DASH-02: network bytes per second in
+	Tx   float64 `json:"tx"`  // and out
+	Net  bool    `json:"net"` // Rx and Tx measured
 }
 
 // Usage is the CPU and memory over time of a website or of the server.
@@ -144,4 +147,32 @@ func (c *Client) SiteUsage(ctx context.Context, id string) (Usage, error) {
 func (c *Client) ServerUsage(ctx context.Context) (Usage, error) {
 	var v Usage
 	return v, c.call(ctx, "GET", "/v1/usage", nil, &v)
+}
+
+// TrafficSite is one website's visits today and its requests yesterday (DASH-02).
+type TrafficSite struct {
+	ID        string  `json:"id"`
+	Today     StatDay `json:"today"`
+	Yesterday int     `json:"yesterday"`
+}
+
+// TrafficHour is the requests of all websites in one hour.
+type TrafficHour struct {
+	At       int64 `json:"at"`
+	Requests int   `json:"requests"`
+}
+
+// Traffic is every website's visits added up, for the dashboard.
+type Traffic struct {
+	Active    bool          `json:"active"`
+	Hours     []TrafficHour `json:"hours"`
+	Today     StatDay       `json:"today"`
+	Yesterday StatDay       `json:"yesterday"`
+	Sites     []TrafficSite `json:"sites"`
+}
+
+// Traffic returns the visits of all websites (last 24 hours, today, yesterday).
+func (c *Client) Traffic(ctx context.Context) (Traffic, error) {
+	var v Traffic
+	return v, c.call(ctx, "GET", "/v1/traffic", nil, &v)
 }

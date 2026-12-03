@@ -1,51 +1,113 @@
 {{define "content"}}
-{{$l := .Lang}}{{$s := .Data.S}}
-{{if .Data.CodesLow}}<p class="banner warn" data-anim="card">{{t $l "dash.codeslow"}}</p>{{end}}
-<section class="grid stats">
-  <article class="card stat tone c-teal" data-anim="card">
-    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-server"}}</span>{{t $l "dash.server"}}</span></div>
-    <div class="stat-big">{{$s.Hostname}}</div>
-    <div class="muted">{{t $l "dash.uptime" $s.UptimeHours}} · {{t $l "dash.timezone" .Data.TZ}}</div>
+{{$l := .Lang}}{{$d := .Data}}
+{{if $d.CodesLow}}<p class="banner warn" data-anim="card">{{t $l "dash.codeslow"}}</p>{{end}}
+<div id="dash-live" data-live="/?part=live&amp;range={{$d.Range}}" data-every="15">{{template "dashlive" .}}</div>
+<section class="grid dash-3">
+  <article class="card tone c-violet" data-anim="card" id="disk-split">
+    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-disk"}}</span>{{t $l "dash.disk.title"}}</span><a class="small" href="/disk">{{t $l "disk.analyze"}}</a></div>
+    <div data-load="/dash/disk"><p class="muted small">{{t $l "dash.disk.loading"}}</p></div>
   </article>
-  <article class="card stat tone c-blue" data-anim="card">
-    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-chip"}}</span>{{t $l "dash.memory"}}</span>{{template "status" (dict2 $s.MemStatus (t $l (printf "status.%s" $s.MemStatus)))}}</div>
-    {{if eq (printf "%s" $s.MemStatus) "unknown"}}<div class="stat-big">—</div>{{else}}
-    <div class="stat-big"><span data-count="{{pcti $s.MemUsedMB $s.MemTotalMB}}">{{pcti $s.MemUsedMB $s.MemTotalMB}}</span>%</div>
-    <div class="bar"><i data-bar="{{pcti $s.MemUsedMB $s.MemTotalMB}}" class="b-{{$s.MemStatus}}"></i></div>
-    <div class="muted">{{$s.MemUsedMB}} / {{$s.MemTotalMB}} MB</div>{{end}}
+  <article class="card tone c-rose" data-anim="card" id="security">
+    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-shield"}}</span>{{t $l "dash.sec.title"}}</span><a class="small" href="/settings/server">{{t $l "dash.sec.open"}}</a></div>
+    {{if $d.FailsKnown}}<div class="stat-big">{{$d.Fails}}</div><p class="muted small">{{t $l "dash.sec.help"}}</p>{{if $d.FailsSpark}}{{$d.FailsSpark}}{{end}}{{else}}<div class="stat-big">—</div><p class="muted small">{{t $l "status.unknown"}}</p>{{end}}
   </article>
-  <article class="card stat tone c-violet" data-anim="card">
-    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-disk"}}</span>{{t $l "dash.disk"}}</span>{{template "status" (dict2 $s.DiskStatus (t $l (printf "status.%s" $s.DiskStatus)))}}</div>
-    {{if eq (printf "%s" $s.DiskStatus) "unknown"}}<div class="stat-big">—</div>{{else}}
-    <div class="stat-big"><span data-count="{{pct $s.DiskUsedGB $s.DiskTotalGB}}">{{pct $s.DiskUsedGB $s.DiskTotalGB}}</span>%</div>
-    <div class="bar"><i data-bar="{{pct $s.DiskUsedGB $s.DiskTotalGB}}" class="b-{{$s.DiskStatus}}"></i></div>
-    <div class="muted">{{f1 $s.DiskUsedGB}} / {{f1 $s.DiskTotalGB}} GB · <a href="/disk">{{t $l "disk.analyze"}}</a></div>{{end}}
+  <article class="card tone c-teal" data-anim="card">
+    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-pulse"}}</span>{{t $l "dash.geo.title"}}</span></div>
+    <p class="muted">{{t $l "dash.geo.soon"}}</p>
   </article>
-  <article class="card stat tone c-orange" data-anim="card">
-    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-pulse"}}</span>{{t $l "dash.load"}}</span>{{template "status" (dict2 $s.LoadStatus (t $l (printf "status.%s" $s.LoadStatus)))}}</div>
-    <div class="stat-big">{{if eq (printf "%s" $s.LoadStatus) "unknown"}}—{{else}}{{f1 $s.Load1}}{{end}}</div>
-    <div class="muted">{{t $l "dash.cpus" $s.CPUs}}</div>
-  </article>
-  <article class="card stat tone c-green" data-anim="card">
-    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-box"}}</span>{{t $l "dash.docker"}}</span>{{template "status" (dict2 $s.DockerStatus (t $l (printf "status.%s" $s.DockerStatus)))}}</div>
-    <div class="stat-big">{{if $s.DockerVersion}}{{$s.DockerVersion}}{{else}}—{{end}}</div>
-    <div class="muted">{{t $l "dash.containers" $s.ContainersRunning $s.ContainersTotal}}</div>
-  </article>
-  <article class="card stat tone c-amber" data-anim="card">
-    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-cloud"}}</span>{{t $l "dash.backup"}}</span>{{template "status" (dict2 $s.BackupStatus (t $l (printf "status.%s" $s.BackupStatus)))}}</div>
-    <div class="stat-big small">{{if .Data.Backup}}{{.Data.Backup}}{{else}}{{t $l "dash.backup.none"}}{{end}}</div>
-  </article>
-</section>
-<section class="card wide tone c-acc" data-anim="card">
-  <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-globe"}}</span>{{t $l "dash.sites"}}</span></div>
-  <p class="muted">{{t $l "dash.sites.go"}}</p>
-  <a class="secondary btn" href="/sites">{{t $l "dash.sites.open"}}</a>
-</section>
-<section class="card wide tone c-blue" data-anim="card" id="usage">
-  <h2><span class="h-ico" aria-hidden="true">{{template "ico-chip"}}</span>{{t $l "use.server"}}</h2>
-  <p class="muted">{{t $l "use.server.help"}}</p>
-  {{if .Data.Usage}}<div class="table-wrap"><table><thead><tr><th>{{t $l "met.hour"}}</th><th>CPU</th><th>{{t $l "use.mem"}}</th><th>{{t $l "use.disk"}}</th><th>{{t $l "dash.load"}}</th></tr></thead><tbody>{{range .Data.Usage}}
-    <tr><td class="nowrap">{{.Label}}</td><td><div class="bar" aria-hidden="true"><i data-bar="{{.CPUPct}}"></i></div>{{.CPU}}</td><td><div class="bar" aria-hidden="true"><i data-bar="{{.MemPct}}"></i></div>{{.Mem}}</td><td>{{.Disk}}</td><td>{{.Load}}</td></tr>{{end}}
-  </tbody></table></div>{{else}}<p class="muted">{{t $l "use.none"}}</p>{{end}}
 </section>
 {{end}}
+
+{{define "dashlive"}}{{$l := .Lang}}{{$d := .Data}}{{$s := $d.S}}
+<div class="dash-bar">
+  <nav class="row seg" aria-label="{{t $l "dash.range"}}">{{range $d.Ranges}}<a class="ghost btn"{{if eq . $d.Range}} aria-current="page"{{end}} href="/?range={{.}}">{{t $l (printf "dash.range.%d" .)}}</a>{{end}}</nav>
+  <p class="muted small live-at" data-live-at data-stale-text="{{t $l "dash.notlive"}}">{{t $l "dash.at" $d.At}} · {{t $l "dash.timezone" $d.TZ}}</p>
+</div>
+<section class="grid dash-top">
+  <article class="card tone c-teal fetch" data-anim="card">
+    <div class="fetch-mark" aria-hidden="true">{{template "mark"}}</div>
+    <div class="fetch-body">
+      <h2 class="fetch-host">{{$s.Hostname}}</h2>
+      <dl class="fetch-list">
+        <dt>{{t $l "dash.f.os"}}</dt><dd>{{if $s.OS}}{{$s.OS}}{{else}}—{{end}}</dd>
+        <dt>{{t $l "dash.f.kernel"}}</dt><dd>{{if $s.Kernel}}{{$s.Kernel}}{{else}}—{{end}}{{if $s.Arch}} · {{$s.Arch}}{{end}}</dd>
+        <dt>CPU</dt><dd>{{if $s.CPUModel}}{{$s.CPUModel}}{{else}}—{{end}}{{if $s.CPUs}} · {{t $l "dash.cpus" $s.CPUs}}{{end}}</dd>
+        <dt>{{t $l "dash.f.host"}}</dt><dd>{{t $l (printf "dash.virt.%s" $d.Virtual)}}</dd>
+        <dt>{{t $l "dash.memory"}}</dt><dd>{{if $d.MemText}}{{$d.MemText}}{{else}}—{{end}}{{if $d.Swap}} · swap {{$d.Swap}}{{end}}</dd>
+        <dt>{{t $l "dash.disk"}}</dt><dd>{{if $d.DiskText}}{{$d.DiskText}}{{else}}—{{end}}</dd>
+        <dt>{{t $l "dash.f.uptime"}}</dt><dd>{{$d.Uptime}}</dd>
+        <dt>Docker</dt><dd>{{if $s.DockerVersion}}{{$s.DockerVersion}} · {{t $l "dash.f.images" $s.Images}}{{else}}—{{end}}</dd>
+        <dt>Panel</dt><dd>{{$d.Version}}</dd>
+        <dt>{{t $l "dash.f.tz"}}</dt><dd>{{$d.TZ}}</dd>
+      </dl>
+      <div class="fetch-swatch" aria-hidden="true"><i class="k1"></i><i class="k2"></i><i class="k3"></i><i class="k4"></i><i class="k5"></i><i class="k6"></i></div>
+    </div>
+  </article>
+  <article class="card tone c-teal gauge-card" data-anim="card">
+    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-chip"}}</span>CPU</span>{{if $d.CPUStale}}{{template "status" (dict2 "unknown" (t $l "dash.stale"))}}{{end}}</div>
+    {{$d.CPUGauge}}
+    {{if $d.CPUSpark}}<div class="g-foot"><span class="muted small">{{t $l "dash.cpu.spark"}}</span>{{$d.CPUSpark}}</div>{{end}}
+  </article>
+  <article class="card tone c-blue gauge-card" data-anim="card">
+    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-layers"}}</span>{{t $l "dash.memory"}}</span>{{template "status" (dict2 $s.MemStatus (t $l (printf "status.%s" $s.MemStatus)))}}</div>
+    {{$d.MemGauge}}
+    <dl class="g-foot g-kv">{{if $d.MemCache}}<dt>{{t $l "dash.mem.cache"}}</dt><dd>{{$d.MemCache}}</dd>{{end}}<dt>Swap</dt><dd>{{if $d.Swap}}{{$d.Swap}}{{else}}{{t $l "dash.mem.noswap"}}{{end}}</dd></dl>
+  </article>
+  <article class="card tone c-violet gauge-card" data-anim="card">
+    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-disk"}}</span>{{t $l "dash.disk"}}</span>{{template "status" (dict2 $s.DiskStatus (t $l (printf "status.%s" $s.DiskStatus)))}}</div>
+    {{$d.DiskGauge}}
+    <dl class="g-foot g-kv">{{if $d.DiskFree}}<dt>{{t $l "dash.disk.free"}}</dt><dd>{{$d.DiskFree}}</dd>{{end}}<dt>Docker</dt><dd>{{t $l "dash.f.images" $s.Images}}</dd></dl>
+    <a class="small g-link" href="/disk">{{t $l "disk.analyze"}}</a>
+  </article>
+</section>
+<section class="grid dash-mid">
+  <article class="card tone c-teal" data-anim="card" id="usage">
+    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-chip"}}</span>{{t $l "dash.hist.title"}}</span><span class="legend-inline"><span><i class="sw k1"></i>CPU</span><span><i class="sw k3"></i>{{t $l "dash.memory"}}</span></span></div>
+    {{if $d.HaveUsage}}{{$d.UsageChart}}<p class="muted small">{{t $l "dash.hist.help"}}</p>{{else}}<p class="muted">{{t $l "use.none"}}</p>{{end}}
+  </article>
+  <article class="card tone c-orange" data-anim="card" id="load">
+    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-pulse"}}</span>{{t $l "dash.load"}}</span>{{template "status" (dict2 $s.LoadStatus (t $l (printf "status.%s" $s.LoadStatus)))}}</div>
+    {{if eq (printf "%s" $s.LoadStatus) "unknown"}}<div class="stat-big">—</div>{{else}}
+    <div class="load3"><div><b>{{f2 $s.Load1}}</b><span>1 {{t $l "dash.min"}}</span></div><div><b>{{f2 $s.Load5}}</b><span>5 {{t $l "dash.min"}}</span></div><div><b>{{f2 $s.Load15}}</b><span>15 {{t $l "dash.min"}}</span></div></div>
+    <div class="bar" aria-hidden="true"><i data-bar="{{$d.LoadPct}}" class="b-{{$s.LoadStatus}}"></i></div>
+    <p class="muted small">{{t $l "dash.load.help" $s.CPUs $d.LoadPct}}</p>{{end}}
+    {{if $d.LoadSpark}}<div class="spark-wrap"><span class="muted small">{{t $l "dash.load.spark"}}</span>{{$d.LoadSpark}}</div>{{end}}
+    {{if $s.Procs}}<p class="muted small">{{t $l "dash.procs" $s.ProcsRunning $s.Procs}}</p>{{end}}
+  </article>
+</section>
+<section class="grid dash-mid">
+  <article class="card tone c-blue" data-anim="card" id="net">
+    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-cloud"}}</span>{{t $l "dash.net.title"}}</span>{{if $d.HaveNet}}<span class="legend-inline"><span><i class="sw k1"></i>{{t $l "dash.net.in"}} <b>{{$d.NetIn}}</b></span><span><i class="sw k2"></i>{{t $l "dash.net.out"}} <b>{{$d.NetOut}}</b></span></span>{{end}}</div>
+    {{if $d.HaveNet}}{{$d.NetChart}}{{else}}<p class="muted">{{t $l "dash.net.none"}}</p>{{end}}
+  </article>
+  <div class="dash-stack">
+    <article class="card tone c-green" data-anim="card" id="containers">
+      <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-box"}}</span>{{t $l "dash.docker"}}</span>{{template "status" (dict2 $s.DockerStatus (t $l (printf "status.%s" $s.DockerStatus)))}}</div>
+      {{if $d.Containers}}{{$d.Containers}}{{else}}<p class="muted">{{t $l "dash.docker.none"}}</p>{{end}}
+    </article>
+    <article class="card tone c-amber" data-anim="card" id="backup">
+      <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-archive"}}</span>{{t $l "dash.backup"}}</span>{{template "status" (dict2 $s.BackupStatus (t $l (printf "status.%s" $s.BackupStatus)))}}</div>
+      <div class="stat-big small">{{if $d.Backup}}{{$d.Backup}}{{else}}{{t $l "dash.backup.none"}}{{end}}</div>
+    </article>
+  </div>
+</section>
+<section class="card wide tone c-teal" data-anim="card" id="traffic">
+  <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-globe"}}</span>{{t $l "dash.tr.title"}}</span><span class="row">{{if and $d.TrafficOn (not $d.TrafficLive)}}{{template "status" (dict2 "unknown" (t $l "dash.tr.off"))}}{{end}}<a class="small" href="/sites">{{t $l "dash.sites.open"}}</a></span></div>
+  {{if $d.TrafficOn}}
+  <div class="kpis">
+    <div class="kpi"><span>{{t $l "met.requests"}}</span><b>{{$d.Requests.Value}}</b>{{if $d.Requests.Delta}}<em class="{{if $d.Requests.Up}}up{{else if $d.Requests.Down}}down{{end}}">{{$d.Requests.Delta}}</em>{{end}}</div>
+    <div class="kpi"><span>{{t $l "met.visitors"}}</span><b>{{$d.Visitors.Value}}</b>{{if $d.Visitors.Delta}}<em class="{{if $d.Visitors.Up}}up{{else if $d.Visitors.Down}}down{{end}}">{{$d.Visitors.Delta}}</em>{{end}}</div>
+    <div class="kpi"><span>{{t $l "met.bandwidth"}}</span><b>{{$d.Bandwidth}}</b></div>
+    <div class="kpi"><span>{{t $l "met.errors"}}</span><b>{{$d.Errors.Value}}</b>{{if $d.Errors.Delta}}<em class="{{if $d.Errors.Up}}up{{else if $d.Errors.Down}}down{{end}}">{{$d.Errors.Delta}}</em>{{end}}</div>
+  </div>
+  <p class="muted small">{{t $l "dash.tr.help"}}</p>
+  <div class="traffic-grid">
+    <div><h3>{{t $l "dash.tr.chart"}}</h3>{{$d.TrafficChart}}</div>
+    <div><h3>{{t $l "dash.tr.top"}}</h3>{{$d.TopSites}}</div>
+    <div><h3>{{t $l "dash.ans.title"}}</h3>{{$d.Answers}}</div>
+  </div>
+  {{else}}<p class="muted">{{t $l "dash.tr.none"}}</p>{{end}}
+</section>
+{{end}}
+
+{{define "dashdisk"}}{{$l := .Lang}}{{if .Data.Err}}<p class="muted">{{t $l "dash.disk.err"}}</p>{{else}}{{.Data.Donut}}{{end}}{{end}}

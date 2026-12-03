@@ -33,7 +33,12 @@ type UsagePoint struct {
 	Mem  int64   `json:"mem"`
 	Disk float64 `json:"disk,omitempty"` // percent of the data disk in use
 	Load float64 `json:"load,omitempty"`
-	n    int
+	// DASH-02: the server's network in bytes per second since the last sample (all interfaces but loopback and
+	// Docker's own); Net says the two are measured (older points and the first sample after a start have none).
+	Rx  float64 `json:"rx,omitempty"`
+	Tx  float64 `json:"tx,omitempty"`
+	Net bool    `json:"net,omitempty"`
+	n   int
 }
 
 // UsageSeries is what the pages show.
@@ -51,10 +56,12 @@ type usageFile struct {
 }
 
 type usageState struct {
-	mu   sync.Mutex
-	cpu  [2]uint64 // last /proc/stat busy and total
-	unit map[string]uint64
-	unAt map[string]time.Time
+	mu    sync.Mutex
+	cpu   [2]uint64 // last /proc/stat busy and total
+	net   [2]uint64 // last received and sent bytes
+	netAt int64
+	unit  map[string]uint64
+	unAt  map[string]time.Time
 }
 
 func (m *Manager) usagePath(id string) string {
@@ -91,6 +98,14 @@ func (m *Manager) addUsage(id string, p UsagePoint) {
 		k := float64(f.HourN)
 		h.CPU = (h.CPU*k + p.CPU) / (k + 1)
 		h.Load = (h.Load*k + p.Load) / (k + 1)
+		if p.Net {
+			if h.Net {
+				h.Rx = (h.Rx*k + p.Rx) / (k + 1)
+				h.Tx = (h.Tx*k + p.Tx) / (k + 1)
+			} else {
+				h.Rx, h.Tx, h.Net = p.Rx, p.Tx, true
+			}
+		}
 		if p.Mem > h.Mem {
 			h.Mem = p.Mem
 		}
@@ -226,7 +241,43 @@ func (m *Manager) serverSample(u *usageState, at int64) UsagePoint {
 	if syscall.Statfs(m.cfg.Data, &st) == nil && st.Blocks > 0 {
 		p.Disk = float64(st.Blocks-st.Bavail) / float64(st.Blocks) * 100
 	}
+	if rx, tx, ok := procNet(); ok {
+		if dt := at - u.netAt; u.netAt > 0 && dt > 0 && rx >= u.net[0] && tx >= u.net[1] {
+			p.Rx, p.Tx, p.Net = float64(rx-u.net[0])/float64(dt), float64(tx-u.net[1])/float64(dt), true
+		}
+		u.net, u.netAt = [2]uint64{rx, tx}, at
+	}
 	return p
+}
+
+// procNet adds up the received and sent bytes of the server's own interfaces (not loopback, Docker's bridges or
+// the containers' veth ends, which would count website traffic twice).
+func procNet() (rx, tx uint64, ok bool) {
+	b, err := os.ReadFile(filepath.Join(procDir, "net", "dev"))
+	if err != nil {
+		return 0, 0, false
+	}
+	for _, l := range strings.Split(string(b), "\n") {
+		name, rest, found := strings.Cut(l, ":")
+		if !found {
+			continue
+		}
+		name = strings.TrimSpace(name)
+		if name == "lo" || strings.HasPrefix(name, "docker") || strings.HasPrefix(name, "br-") || strings.HasPrefix(name, "veth") {
+			continue
+		}
+		f := strings.Fields(rest)
+		if len(f) < 9 {
+			continue
+		}
+		r, e1 := strconv.ParseUint(f[0], 10, 64)
+		t, e2 := strconv.ParseUint(f[8], 10, 64)
+		if e1 != nil || e2 != nil {
+			continue
+		}
+		rx, tx, ok = rx+r, tx+t, true
+	}
+	return rx, tx, ok
 }
 
 // procCPU reads the busy and total jiffies of all CPUs.

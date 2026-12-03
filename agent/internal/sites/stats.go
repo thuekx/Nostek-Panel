@@ -382,3 +382,84 @@ func (m *Manager) Metrics(id string, days int) (MetricsView, error) {
 	v.Raw = append(v.Raw, s.Raw...)
 	return v, nil
 }
+
+// TrafficSite is one website's visits today and yesterday (DASH-02).
+type TrafficSite struct {
+	ID        string      `json:"id"`
+	Today     StatDayView `json:"today"`
+	Yesterday int         `json:"yesterday"` // requests
+}
+
+// TrafficHour is the requests of all websites in one hour.
+type TrafficHour struct {
+	At       int64 `json:"at"` // start of the hour (unix)
+	Requests int   `json:"requests"`
+}
+
+// TrafficView sums every website's statistics for the dashboard: the last 24 hours by hour, today's and
+// yesterday's totals, and every website's today (busiest first). Visitors are counted per website and added up.
+type TrafficView struct {
+	Active    bool          `json:"active"`
+	Hours     []TrafficHour `json:"hours"` // oldest first, the current hour last
+	Today     StatDayView   `json:"today"`
+	Yesterday StatDayView   `json:"yesterday"`
+	Sites     []TrafficSite `json:"sites"`
+}
+
+func addDay(t *StatDayView, d *statDay) {
+	if d == nil {
+		return
+	}
+	t.Visitors += d.Visitors
+	t.Requests += d.Req
+	t.Bots += d.Bot
+	t.Bytes += d.Bytes
+	t.S2, t.S3, t.S4, t.S5 = t.S2+d.S2, t.S3+d.S3, t.S4+d.S4, t.S5+d.S5
+}
+
+// Traffic returns the visits of all websites.
+func (m *Manager) Traffic() (TrafficView, error) {
+	list, err := m.List()
+	if err != nil {
+		return TrafficView{}, err
+	}
+	now := m.now().In(wib)
+	today, yday := now.Format("2006-01-02"), now.AddDate(0, 0, -1).Format("2006-01-02")
+	v := TrafficView{Hours: make([]TrafficHour, 24), Sites: []TrafficSite{}, Today: StatDayView{Day: today}, Yesterday: StatDayView{Day: yday}}
+	if _, err := os.Stat(m.accessLog()); err == nil {
+		v.Active = true
+	}
+	top := now.Truncate(time.Hour)
+	for i := range v.Hours {
+		v.Hours[i].At = top.Add(time.Duration(i-23) * time.Hour).Unix()
+	}
+	st := m.statDB()
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	for _, site := range list {
+		s := m.statSite(st, site.ID)
+		byDay := map[string]*statDay{}
+		for _, d := range s.Days {
+			byDay[d.Day] = d
+		}
+		ts := TrafficSite{ID: site.ID, Today: StatDayView{Day: today}}
+		addDay(&ts.Today, byDay[today])
+		if d := byDay[yday]; d != nil {
+			ts.Yesterday = d.Req
+		}
+		addDay(&v.Today, byDay[today])
+		addDay(&v.Yesterday, byDay[yday])
+		for i := range v.Hours {
+			t := time.Unix(v.Hours[i].At, 0).In(wib)
+			if d := byDay[t.Format("2006-01-02")]; d != nil {
+				v.Hours[i].Requests += d.Hours[t.Hour()]
+			}
+		}
+		v.Sites = append(v.Sites, ts)
+	}
+	sort.SliceStable(v.Sites, func(i, j int) bool {
+		a, b := v.Sites[i].Today.Requests, v.Sites[j].Today.Requests
+		return a > b || (a == b && v.Sites[i].ID < v.Sites[j].ID)
+	})
+	return v, nil
+}

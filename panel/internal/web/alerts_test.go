@@ -211,15 +211,4 @@ func TestUsageShown(t *testing.T) {
 	if i, j := strings.Index(body, "150.0%"), strings.Index(body, "50.0%"); i < 0 || j < i {
 		t.Error("hours not newest first")
 	}
-	_, body, _ = e.get(e.c, "/")
-	for _, want := range []string{"Server use, last 24 hours", "150.0%", "41%", "1.25"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("dashboard lacks %q", want)
-		}
-	}
-	f.usage = agent.Usage{}
-	_, body, _ = e.get(e.c, "/")
-	if !strings.Contains(body, "No samples yet") {
-		t.Error("empty usage")
-	}
 }

@@ -4,6 +4,7 @@ package web
 // Jobs. The agent counts visits from the edge's access log and runs the jobs inside the website's container.
 
 import (
+	"html/template"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -35,6 +36,10 @@ type metricsData struct {
 	Usage  []usageRow // OPS-01 wave 2
 	MemMax string
 	CPUs   int
+
+	// DASH-02 charts
+	TimeChart, HourStrip, Answers, Bots, CPUChart, MemChart template.HTML
+	TwoSeries                                               bool
 }
 
 func (s *Server) metricsPage(w http.ResponseWriter, r *http.Request) {
@@ -67,11 +72,17 @@ func (s *Server) metricsPage(w http.ResponseWriter, r *http.Request) {
 		d.Hours = append(d.Hours, statRow{Label: strconv.Itoa(h/10) + strconv.Itoa(h%10) + ":00", Requests: n, Pct: n * 100 / most})
 	}
 	d.Bytes, d.Errors = size(v.Total.Bytes), v.Total.S4+v.Total.S5
+	var use *agent.Usage
 	if u, err := s.ag.SiteUsage(ctx, site.ID); err == nil {
 		d.Usage, d.CPUs = s.usageRows(u, v.Range), u.CPUs
 		if u.MemMax > 0 {
 			d.MemMax = size(u.MemMax)
 		}
+		use = &u
+	}
+	if err == nil {
+		lang := s.lang(r)
+		s.siteCharts(&d, v, use, func(k string, a ...any) string { return s.tr.T(lang, k, a...) })
 	}
 	s.render(w, r, "metrics", page{Title: s.tr.T(s.lang(r), "met.title") + " · " + site.Domain, Active: "sites", Data: d})
 }

@@ -42,6 +42,13 @@ func TestMetrics(t *testing.T) {
 		t.Fatalf("%+v %v", v, err)
 	}
 	td := v.Days[6]
+	tv, err := m.Traffic() // DASH-02: all websites together for the dashboard
+	if err != nil || !tv.Active || len(tv.Hours) != 24 || tv.Hours[23].Requests != 10 || tv.Today.Requests != 10 || tv.Today.S5 != 1 {
+		t.Fatalf("traffic %+v %v", tv, err)
+	}
+	if len(tv.Sites) != 1 || tv.Sites[0].ID != id || tv.Sites[0].Today.Visitors != 3 || tv.Hours[22].At != tv.Hours[23].At-3600 {
+		t.Errorf("traffic sites %+v", tv.Sites)
+	}
 	if td.Requests != 10 || td.Visitors != 3 || td.Bots != 2 || td.Bytes != 6650 || td.S2 != 8 || td.S4 != 1 || td.S5 != 1 {
 		t.Errorf("today %+v", td)
 	}

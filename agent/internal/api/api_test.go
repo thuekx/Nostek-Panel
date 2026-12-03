@@ -141,6 +141,12 @@ func TestOnlyFixedRoutes(t *testing.T) {
 	if code, body := do(t, c, "GET", "/v1/usage", ""); code != 200 || body["recent"] == nil {
 		t.Errorf("server usage answered %d %s", code, body)
 	}
+	if code, body := do(t, c, "GET", "/v1/traffic", ""); code != 200 || body["hours"] == nil || body["sites"] == nil {
+		t.Errorf("traffic answered %d %s", code, body)
+	}
+	if code, _ := do(t, c, "GET", "/v1/traffic?x=1", ""); code != 400 {
+		t.Errorf("traffic with a parameter answered %d", code)
+	}
 	// SITE-03: static releases
 	if code, _ := do(t, c, "GET", "/v1/sites/voltix-id/releases", ""); code != 404 {
 		t.Errorf("releases of an unknown website answered %d", code)
