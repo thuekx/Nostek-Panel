@@ -35,6 +35,15 @@ type Metrics struct {
 	Refs   []StatCount `json:"refs"`
 	Errors []StatCount `json:"errors"`
 	Raw    []string    `json:"raw"`
+	// DASH-02 wave 2: visitors by country (ISO code, "-" = unknown) and whether the country database is in use.
+	Countries []StatCount `json:"countries"`
+	Geo       GeoStatus   `json:"geo"`
+}
+
+// GeoStatus says whether the agent has a country database (DB-IP Country Lite) and of which month.
+type GeoStatus struct {
+	On    bool   `json:"on"`
+	Month string `json:"month"`
 }
 
 // Metrics returns a website's statistics of the last 1, 7 or 31 days.
@@ -169,6 +178,8 @@ type Traffic struct {
 	Today     StatDay       `json:"today"`
 	Yesterday StatDay       `json:"yesterday"`
 	Sites     []TrafficSite `json:"sites"`
+	Countries []StatCount   `json:"countries"` // visitors by country today, all websites
+	Geo       GeoStatus     `json:"geo"`
 }
 
 // Traffic returns the visits of all websites (last 24 hours, today, yesterday).

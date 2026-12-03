@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,7 +36,9 @@ func TestDashboard(t *testing.T) {
 		Sites: []agent.TrafficSite{
 			{ID: "voltix-id", Today: agent.StatDay{Requests: 90}}, {ID: "b<i>", Today: agent.StatDay{Requests: 10}}, {ID: "c", Today: agent.StatDay{Requests: 8}},
 			{ID: "d", Today: agent.StatDay{Requests: 6}}, {ID: "e", Today: agent.StatDay{Requests: 4}}, {ID: "f<script>", Today: agent.StatDay{Requests: 2}}, {ID: "g", Today: agent.StatDay{}},
-		}}
+		},
+		Geo:       agent.GeoStatus{On: true, Month: "2026-12"},
+		Countries: []agent.StatCount{{Key: "ID", N: 20}, {Key: "SG", N: 3}, {Key: "-", N: 2}, {Key: "US", N: 1}, {Key: "DE", N: 1}, {Key: "JP", N: 1}, {Key: "FR", N: 1}, {Key: "<b>", N: 1}}}
 	fails := filepath.Join(t.TempDir(), "auth-fail.log")
 	e.srv.cfg.AuthFailLog = fails
 	var lines strings.Builder
@@ -61,6 +64,7 @@ func TestDashboard(t *testing.T) {
 		"Visits to all websites, today", `>120<`, "&#43;20% vs yesterday", "-25% vs yesterday", "5.0 MB",
 		`voltix.id`, `Other websites`, `>90<`, "b&lt;i&gt;", "2xx OK", "5xx server error",
 		"Failed panel sign-ins, 24 hours", `>3<`, "Requests per hour, last 24 hours",
+		"Visitors by country", "\U0001F1EE\U0001F1E9 Indonesia", "\U0001F1F8\U0001F1EC Singapore", "Other countries", `>30<`, "DB-IP.com", "CC BY 4.0", "2026-12",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("dashboard lacks %q", want)
@@ -84,6 +88,22 @@ func TestDashboard(t *testing.T) {
 	}
 	if !strings.Contains(part, "Data from ") {
 		t.Error("live part without its time")
+	}
+
+	// the countries in Indonesian, unknown codes counted as unknown (never shown as a code)
+	e.c.PostForm(e.ts.URL+"/lang", url.Values{"lang": {"id"}})
+	_, body, _ = e.get(e.c, "/")
+	for _, want := range []string{"Pengunjung per negara", "Singapura", "Negara lain", "Tidak diketahui"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("dashboard (id) lacks %q", want)
+		}
+	}
+	e.c.PostForm(e.ts.URL+"/lang", url.Values{"lang": {"en"}})
+	// no country database yet: a plain note, no ring
+	f.traffic.Geo = agent.GeoStatus{}
+	_, body, _ = e.get(e.c, "/")
+	if !strings.Contains(body, "The country list is not on the server yet") || strings.Contains(body, "DB-IP.com") {
+		t.Error("missing country database not explained")
 	}
 
 	// a stale CPU sample is grey, never green
@@ -144,12 +164,14 @@ func TestSiteCharts(t *testing.T) {
 	f.usage = agent.Usage{CPUs: 2, MemMax: 1 << 30, Recent: []agent.UsagePoint{
 		{At: e.clock.Add(-10 * time.Minute).Unix(), CPU: 50, Mem: 256 << 20}, {At: e.clock.Add(-5 * time.Minute).Unix(), CPU: 100, Mem: 512 << 20}},
 		Hours: []agent.UsagePoint{{At: e.clock.Add(-2 * time.Hour).Unix(), CPU: 50, Mem: 512 << 20}}}
+	f.metrics.Geo = agent.GeoStatus{On: true}
+	f.metrics.Countries = []agent.StatCount{{Key: "ID", N: 4}, {Key: "NL", N: 1}}
 	for _, days := range []string{"1", "7"} {
 		code, body, _ := e.get(e.c, "/metrics/voltix-id?days="+days)
 		if code != 200 {
 			t.Fatalf("statistics %d", code)
 		}
-		for _, want := range []string{`class="ch ch-line"`, `class="ch ch-hours"`, "Answers in this period", "People and bots", "Show as a table", `aria-label="CPU"`, "CPU: 50.0%", "Memory: 512.0 MB", "in percent of the whole server"} {
+		for _, want := range []string{`class="ch ch-line"`, `class="ch ch-hours"`, "Answers in this period", "People and bots", "Show as a table", `aria-label="CPU"`, "CPU: 50.0%", "Memory: 512.0 MB", "in percent of the whole server", "Visitors by country", "Netherlands", "DB-IP.com"} {
 			if days == "7" && strings.HasPrefix(want, "CPU: ") {
 				continue // the 7-day view uses hourly points
 			}
@@ -160,5 +182,19 @@ func TestSiteCharts(t *testing.T) {
 		if strings.Contains(body, `style="`) {
 			t.Error("style attribute breaks the CSP")
 		}
+	}
+}
+
+func TestFlag(t *testing.T) {
+	for cc, want := range map[string]string{"ID": "\U0001F1EE\U0001F1E9", "id": "", "-": "", "IDN": "", "A1": ""} {
+		if got := flag(cc); got != want {
+			t.Errorf("flag(%q) = %q", cc, got)
+		}
+	}
+	if countryName("id", "DE") != "Jerman" || countryName("en", "DE") != "Germany" || countryName("en", "QQ") != "QQ" {
+		t.Error("country names")
+	}
+	if countryChart(nil, "en", func(k string, a ...any) string { return k }) != "" {
+		t.Error("no visitors draws no ring")
 	}
 }

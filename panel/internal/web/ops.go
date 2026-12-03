@@ -40,6 +40,8 @@ type metricsData struct {
 	// DASH-02 charts
 	TimeChart, HourStrip, Answers, Bots, CPUChart, MemChart template.HTML
 	TwoSeries                                               bool
+	Countries                                               template.HTML // DASH-02 wave 2
+	GeoOn                                                   bool
 }
 
 func (s *Server) metricsPage(w http.ResponseWriter, r *http.Request) {
@@ -83,6 +85,8 @@ func (s *Server) metricsPage(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		lang := s.lang(r)
 		s.siteCharts(&d, v, use, func(k string, a ...any) string { return s.tr.T(lang, k, a...) })
+		d.GeoOn = v.Geo.On
+		d.Countries = countryChart(v.Countries, lang, func(k string, a ...any) string { return s.tr.T(lang, k, a...) })
 	}
 	s.render(w, r, "metrics", page{Title: s.tr.T(s.lang(r), "met.title") + " · " + site.Domain, Active: "sites", Data: d})
 }

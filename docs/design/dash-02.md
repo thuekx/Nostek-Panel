@@ -1,6 +1,6 @@
 # DASH-02 — Dashboard with modern charts
 
-Status: BUILT v1.64.0 (2026-12-04). Wave 2 (visitors by country) waits for decision GEO-1.
+Status: BUILT v1.64.0 (2026-12-04), wave 2 (visitors by country, GEO-1 = A) included.
 
 ## What
 The dashboard is redesigned from plain bars and tables into cards with charts, and the website pages get charts too.
@@ -48,10 +48,24 @@ Website pages:
 - Panel routes: `GET /` (the page; `?part=live` = only the live part, `?range=1|7|31`), `GET /dash/disk` (the disk
   donut). Both are admin pages like the dashboard (EXT-01: deny by default for other users).
 
-## Wave 2 (GEO-1, waiting)
-Visitors by country: the agent looks up the country of each visit on the server itself and counts it per day, like
-the busiest pages; the dashboard and Statistics show a top-countries donut and list with flags. Source options are
-in the register (GEO-1). Until then the dashboard card says it comes in the next update.
+## Wave 2: visitors by country (GEO-1 = A, 2026-12-04 00:48 WIB)
+- Source: DB-IP "IP to Country Lite" (CC BY 4.0), the monthly MMDB file
+  `https://download.db-ip.com/free/dbip-country-lite-YYYY-MM.mmdb.gz` (about 8 MB unpacked). Rejected: MaxMind
+  GeoLite2 (B: needs an account and a licence key per installation), no countries (C).
+- Agent (`agent/internal/sites/geo.go`): the file lives at `<data>/geo/country.mmdb`. The watch loop checks at start
+  and once an hour whether the file of this month is in use; when not, it downloads this month's file (or last
+  month's early in a month), at most one try every 6 hours, in the background. A download is limited to 128 MB, written
+  to `country.mmdb.new` (0600), opened and accepted only when its type is a country database, then the old file is
+  moved to `country.mmdb.prev` (never deleted) and the new one renamed into place. `state.json` keeps the last try
+  and error. The reader reopens when the file changes. Library `github.com/oschwald/maxminddb-golang/v2` (ISC).
+- Counting: each new visitor of the day (the same rule as "visitors") adds one to its country in the day's
+  statistics (`c`, ISO code; `-` unknown). Bots, private, loopback and link-local addresses are not looked up. No
+  address leaves the server. `GET /v1/sites/<id>/metrics` and `GET /v1/traffic` return `countries` (top list) and
+  `geo` (`on`, `month`).
+- Panel (`panel/internal/web/geo.go`): a donut of the five largest countries, "Other countries" and "Unknown" (grey),
+  with flag emoji and country names in the page language (`golang.org/x/text/language/display`). No database =
+  a plain note, never an empty green chart. The attribution "IP data by DB-IP.com (CC BY 4.0)" is shown under every
+  country chart, as the licence asks.
 
 ## Tests
 - `panel/internal/chart/chart_test.go`: gauge clamp and grey unknown, donut shares, gaps and escaping, line gaps,

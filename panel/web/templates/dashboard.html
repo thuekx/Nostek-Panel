@@ -11,9 +11,13 @@
     <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-shield"}}</span>{{t $l "dash.sec.title"}}</span><a class="small" href="/settings/server">{{t $l "dash.sec.open"}}</a></div>
     {{if $d.FailsKnown}}<div class="stat-big">{{$d.Fails}}</div><p class="muted small">{{t $l "dash.sec.help"}}</p>{{if $d.FailsSpark}}{{$d.FailsSpark}}{{end}}{{else}}<div class="stat-big">—</div><p class="muted small">{{t $l "status.unknown"}}</p>{{end}}
   </article>
-  <article class="card tone c-teal" data-anim="card">
-    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-pulse"}}</span>{{t $l "dash.geo.title"}}</span></div>
-    <p class="muted">{{t $l "dash.geo.soon"}}</p>
+  <article class="card tone c-teal" data-anim="card" id="countries">
+    <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{template "ico-globe"}}</span>{{t $l "dash.geo.title"}}</span><span class="muted small">{{t $l "dash.geo.today"}}</span></div>
+    {{if not $d.TrafficOn}}<div class="stat-big">—</div><p class="muted small">{{t $l "status.unknown"}}</p>
+    {{else if not $d.GeoOn}}<p class="muted">{{t $l "dash.geo.off"}}</p>
+    {{else if $d.Countries}}{{$d.Countries}}
+    {{else}}<p class="muted">{{t $l "dash.geo.none"}}</p>{{end}}
+    {{if $d.GeoOn}}<p class="muted small geo-credit">{{t $l "dash.geo.credit"}} <a href="https://db-ip.com" target="_blank" rel="noopener">DB-IP.com</a> (CC BY 4.0){{if $d.GeoMonth}} · {{$d.GeoMonth}}{{end}}</p>{{end}}
   </article>
 </section>
 {{end}}

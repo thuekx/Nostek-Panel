@@ -26,6 +26,12 @@ MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixe
   each chart still lists every number.
 - **Containers as rings:** the CPU and memory of each container on a website's page are now shown as small rings
   that follow the live values.
+- **Visitors by country:** the dashboard shows today's visitors of all websites by country, and a website's
+  Statistics page those of the chosen period, as a ring with flags (the five largest countries, other countries and
+  unknown). The country is looked up on the server itself in the free "IP to Country Lite" list of DB-IP.com
+  (CC BY 4.0, named under the chart); no visitor address leaves the server. The server downloads the list by itself
+  within an hour after the update and every month after that (about 8 MB). Until it is there, the card says so and
+  countries stay unknown; visits from before the update have no country.
 
 ### Changed
 - The agent now also measures the server's network traffic every 5 minutes (needed for the network chart; the first

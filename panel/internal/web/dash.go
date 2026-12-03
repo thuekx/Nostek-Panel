@@ -82,6 +82,9 @@ type dashData struct {
 	Visitors     kpi
 	Bandwidth    string
 	Errors       kpi
+	Countries    template.HTML // DASH-02 wave 2
+	GeoOn        bool          // the agent has a country database
+	GeoMonth     string
 
 	// security
 	Fails      int
@@ -389,6 +392,8 @@ func (s *Server) trafficCharts(d *dashData, tv agent.Traffic, r *http.Request, t
 	d.Errors = delta(e, ey, tr)
 	d.Errors.Up, d.Errors.Down = d.Errors.Down, d.Errors.Up // fewer errors is the good direction
 	d.Bandwidth = size(tv.Today.Bytes)
+	d.GeoOn, d.GeoMonth = tv.Geo.On, tv.Geo.Month
+	d.Countries = countryChart(tv.Countries, s.lang(r), tr)
 
 	names := map[string]string{}
 	if s.ag != nil {

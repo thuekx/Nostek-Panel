@@ -69,5 +69,5 @@ after AUTH-02
 ├── EXT-02 trash for programs built on the panel (extension point) ✓ BUILT v1.61.0 2026-12-03
 ├── DLG-02 fix: confirmation window centred from the first click (Firefox) ✓ BUILT v1.61.1 2026-12-04
 ├── DASH-02 dashboard with modern charts (gauges, donuts, lines, fetch card, live) ✓ BUILT v1.64.0 2026-12-04
-└── DASH-02 wave 2 visitors by country ○ waiting for GEO-1
+└── DASH-02 wave 2 visitors by country (DB-IP Country Lite) ✓ BUILT v1.64.0 2026-12-04
 ```
