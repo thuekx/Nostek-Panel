@@ -58,8 +58,8 @@
 <section class="card wide tone c-violet" data-anim="card" id="notes">
   <h2>{{t $l "upd.notes"}}</h2>
   {{if not (or $d.Newer $d.Older)}}<p class="muted">{{t $l "upd.none"}}</p>{{end}}
-  {{range $d.Newer}}<details class="tech" open><summary><b>{{.Name}}</b>{{if .When}} <span class="muted">· {{.When}}</span>{{end}} <span class="pill s-info">{{t $l "upd.new"}}</span></summary><pre class="notes">{{.Notes}}</pre></details>{{end}}
-  {{range $d.Older}}<details class="tech"><summary><b>{{.Name}}</b>{{if .When}} <span class="muted">· {{.When}}</span>{{end}}</summary><pre class="notes">{{.Notes}}</pre></details>{{end}}
+  <div data-pager="5">{{range $d.Newer}}<details class="tech" open data-pager-item><summary><b>{{.Name}}</b>{{if .When}} <span class="muted">· {{.When}}</span>{{end}} <span class="pill s-info">{{t $l "upd.new"}}</span></summary><pre class="notes">{{.Notes}}</pre></details>{{end}}
+  {{range $d.Older}}<details class="tech" data-pager-item><summary><b>{{.Name}}</b>{{if .When}} <span class="muted">· {{.When}}</span>{{end}}</summary><pre class="notes">{{.Notes}}</pre></details>{{end}}</div>
 </section>
 <p><a href="/help/changelog">{{t $l "help.log.open"}}</a> · <a href="/settings">{{t $l "sbk.back"}}</a></p>
 {{end}}

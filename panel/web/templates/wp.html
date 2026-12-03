@@ -126,7 +126,7 @@
   <div class="stat-head"><span class="lbl"><span class="h-ico" aria-hidden="true">{{if eq $kind "plugin"}}{{template "ico-plug"}}{{else}}{{template "ico-palette"}}{{end}}</span>{{t $l (printf "wp.tab.%s" $d.Tab)}} <code class="proj">{{len $items}}</code></span>
     <span class="row">{{if $n}}<form method="post" action="/wp/{{$s.ID}}"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="op" value="{{$kind}}"><input type="hidden" name="do" value="update"><input type="hidden" name="all" value="1"><button class="primary" type="submit" data-busy="{{t $l "wp.busy"}}">{{t $l "wp.update.alln" $n}}</button></form>{{end}}</span></div>
   {{if $n}}<p class="muted small">{{t $l "wp.safe.help"}}</p>{{end}}
-  <div class="table-wrap"><table class="fm-table wp-items">
+  <div class="table-wrap"><table class="fm-table wp-items" data-pager>
     <thead><tr><th>{{t $l "wp.item.name"}}</th><th>{{t $l "wp.item.version"}}</th><th>{{t $l "wp.item.status"}}</th><th>{{t $l "wp.item.auto"}}</th><th><span class="sr">{{t $l "files.actions"}}</span></th></tr></thead>
     <tbody>{{range $items}}{{$fixed := or (eq .Status "must-use") (eq .Status "dropin")}}<tr data-anim="item">
       <td><b>{{if .Title}}{{.Title}}{{else}}{{.Name}}{{end}}</b><br><code class="muted">{{.Name}}</code></td>

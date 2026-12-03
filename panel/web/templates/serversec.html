@@ -24,7 +24,7 @@
   {{if $v.FWError}}<p class="banner warn">{{t $l "srv.fw.err"}}</p><details class="tech"><summary>{{t $l "bak.details"}}</summary><pre class="logs">{{$v.FWError}}</pre></details>
   {{else}}
   <p class="muted">{{t $l "srv.ssh" (printf "%v" $v.SSHPorts)}}</p>
-  <div class="table-wrap"><table><thead><tr><th>#</th><th>{{t $l "srv.port"}}</th><th>{{t $l "srv.action"}}</th><th>{{t $l "srv.from"}}</th><th></th></tr></thead><tbody>
+  <div class="table-wrap"><table data-pager><thead><tr><th>#</th><th>{{t $l "srv.port"}}</th><th>{{t $l "srv.action"}}</th><th>{{t $l "srv.from"}}</th><th></th></tr></thead><tbody>
   {{range $d.Rules}}<tr><td>{{.N}}</td><td><code>{{.To}}</code>{{if .V6}} <span class="muted">IPv6</span>{{end}}{{if .Comment}}<div class="muted">{{.Comment}}</div>{{end}}</td>
     <td>{{if eq .Action "ALLOW"}}<span class="pill s-ok">{{t $l "srv.allow"}}</span>{{else}}<span class="pill s-bad">{{t $l "srv.deny"}}</span>{{end}}</td>
     <td>{{if eq .From "Anywhere"}}{{t $l "srv.anywhere"}}{{else}}<code>{{.From}}</code>{{end}}</td>
@@ -60,7 +60,7 @@
   {{if $v.F2BError}}<p class="banner warn">{{t $l "srv.f2b.err"}}</p><details class="tech"><summary>{{t $l "bak.details"}}</summary><pre class="logs">{{$v.F2BError}}</pre></details>
   {{else}}{{range $v.Jails}}{{$j := .}}
   <h3>{{$k := jailKey .Name}}{{if eq $k "other"}}{{.Name}}{{else}}{{t $l (printf "srv.jail.%s" $k)}}{{end}} <span class="muted">· {{t $l "srv.jail.stats" .Failed .Total}}</span></h3>
-  {{if .Banned}}<ul class="plain">{{range .Banned}}<li><code>{{.}}</code>
+  {{if .Banned}}<ul class="plain" data-pager>{{range .Banned}}<li><code>{{.}}</code>
     <form method="post" action="/settings/server" class="inline"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="op" value="unban">
       <input type="hidden" name="jail" value="{{$j.Name}}"><input type="hidden" name="ip" value="{{.}}"><button class="ghost" type="submit">{{t $l "srv.unban"}}</button></form></li>{{end}}</ul>
   {{else}}<p class="muted">{{t $l "srv.nobans"}}</p>{{end}}

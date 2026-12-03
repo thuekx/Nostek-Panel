@@ -66,5 +66,6 @@ after AUTH-02
 ├── ACT-01 act as another user (extension point, audited, one hour) ✓ BUILT v1.57.0 2026-12-02
 ├── GRP-03 CPU time per website group (extension point) ✓ BUILT v1.58.0 2026-12-02
 ├── DLG-01 own confirmation window instead of the browser box ✓ BUILT v1.60.0 2026-12-03
-└── EXT-02 trash for programs built on the panel (extension point) ✓ BUILT v1.61.0 2026-12-03
+├── EXT-02 trash for programs built on the panel (extension point) ✓ BUILT v1.61.0 2026-12-03
+└── PAGE-01 search and pages for long lists ✓ BUILT v1.63.0 2026-12-04
 ```
