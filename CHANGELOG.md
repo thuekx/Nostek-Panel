@@ -20,6 +20,17 @@ MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixe
 ### Changed
 - **Activity log:** shows the last 1,000 entries (was 200), in pages of 25 with search.
 
+## [1.62.0] — 2026-12-04
+
+### For programs built on the panel (developers)
+Nothing new appears in the panel by itself in this release: no new menu or button. It adds an install option only,
+for programs that build on the panel.
+- **Panel image built elsewhere** (PIMG-01): the core install step (PANEL-01 `APPLY` or `UPDATE`) can run a panel
+  image built elsewhere from the same panel commit, with `--panel-image REPO`, instead of building one on the server.
+  The image `REPO:vX.Y.Z` is pulled, must carry the label `id.nostek.panel.revision` with the commit, and runs by its
+  digest. The choice is kept for later updates, also from Settings → Update; `--panel-image none` goes back to
+  building on the server ([pimg-01.md](docs/design/pimg-01.md)).
+
 ## [1.61.1] — 2026-12-04
 
 ### Fixed
