@@ -1038,6 +1038,8 @@
   "sbk.step.finish": "File dikunci",
   "sbk.step.now.finish": "Mengunci file…",
   "toast.close": "Tutup",
+  "dlg.cancel": "Batal",
+  "dlg.ok": "Lanjutkan",
   "reveal.copied": "Tersalin",
   "reveal.copyfail": "Gagal menyalin: teks sudah dipilih, tekan Ctrl+C",
   "sec.tab": "Keamanan",

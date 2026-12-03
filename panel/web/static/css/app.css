@@ -507,3 +507,28 @@ pre.notes{white-space:pre-wrap;word-break:break-word;font:13px/1.55 ui-monospace
 .err-help{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 10px;font-size:13px}
 .err-help a{display:inline-flex;align-items:center;gap:6px;font-weight:600}
 .err-help svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* DLG-01: the panel's own confirm dialog (replaces the browser's confirm() box) */
+.dlg{border:0;padding:0;background:transparent;color:var(--ink);max-width:min(460px,calc(100vw - 32px));width:100%;overflow:visible}
+.dlg::backdrop{background:rgba(3,8,20,.58);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:dlg-fade .22s ease;transition:opacity .18s ease}
+:root[data-theme="light"] .dlg::backdrop{background:rgba(16,38,80,.32)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .dlg::backdrop{background:rgba(16,38,80,.32)}}
+.dlg.dlg-out::backdrop{opacity:0}
+@keyframes dlg-fade{from{opacity:0}to{opacity:1}}
+.dlg-card{--tone-rgb:var(--acc-rgb);--tone:var(--teal-l);position:relative;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;padding:24px;border-radius:20px;background:var(--bg2);border:1px solid rgba(var(--tone-rgb),.28);box-shadow:0 30px 80px -24px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.02) inset;overflow:hidden}
+.dlg-card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,transparent,var(--tone),transparent)}
+.dlg-card::after{content:"";position:absolute;width:240px;height:240px;left:-90px;top:-120px;border-radius:50%;background:radial-gradient(circle,rgba(var(--tone-rgb),.16),transparent 65%);pointer-events:none}
+.dlg-danger .dlg-card{--tone-rgb:255,107,122;--tone:var(--bad)}
+.dlg-ic{position:relative;z-index:1;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:rgba(var(--tone-rgb),.14);color:var(--tone);box-shadow:0 0 0 6px rgba(var(--tone-rgb),.06)}
+.dlg-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dlg-txt{position:relative;z-index:1;min-width:0;align-self:center}
+.dlg h2{margin:0 0 4px;font-size:18px;line-height:1.3}
+.dlg p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.55;overflow-wrap:anywhere}
+.dlg-act{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;margin-top:18px;position:relative;z-index:1}
+.dlg-act button{min-width:110px;padding:11px 18px;font-size:14px}
+.dlg-act .ghost{font-size:14px}
+.dlg-act .ghost:hover{color:var(--ink);background:var(--hover)}
+.danger-solid{background:linear-gradient(135deg,#FF8A96,#E5484D);color:#fff;box-shadow:0 10px 30px -10px rgba(229,72,77,.7)}
+.danger-solid:hover{filter:brightness(1.06)}
+.dlg-act button:focus-visible{outline:2px solid var(--tone,var(--teal-l));outline-offset:3px}
+@media (max-width:520px){.dlg{margin:auto auto 12px}.dlg-card{padding:20px;grid-template-columns:1fr;text-align:left}.dlg-act{flex-direction:column-reverse}.dlg-act button{width:100%}}
