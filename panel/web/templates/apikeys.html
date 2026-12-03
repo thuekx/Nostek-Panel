@@ -17,7 +17,7 @@
       <td>{{if .Site}}<code>{{.Site}}</code>{{else}}{{t $l "api.all.sites"}}{{end}}{{if .AllowIPs}}<div class="muted">{{range $i, $a := .AllowIPs}}{{if $i}}, {{end}}<code>{{$a}}</code>{{end}}</div>{{end}}</td>
       <td>{{if .At}}{{.At}}<div class="muted"><code>{{.LastIP}}</code></div>{{else}}—{{end}}</td>
       <td>{{if eq .State "active"}}{{if .ExpiresAt}}{{.ExpiresAt}}{{else}}{{t $l "api.never"}}{{end}}{{else if eq .State "expired"}}<span class="pill s-warn">{{t $l "api.state.expired"}}</span>{{else}}<span class="pill s-bad">{{t $l "api.state.revoked"}}</span>{{end}}</td>
-      <td>{{if eq .State "active"}}<form method="post" action="/settings/api#keys" data-confirm="{{t $l "api.revoke.confirm" .Name}}"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="op" value="revoke"><input type="hidden" name="id" value="{{.ID}}"><button class="ghost" type="submit">{{t $l "api.revoke"}}</button></form>{{end}}</td></tr>{{end}}
+      <td>{{if eq .State "active"}}<form method="post" action="/settings/api#keys" data-confirm="{{t $l "api.revoke.confirm" .Name}}"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="op" value="revoke"><input type="hidden" name="id" value="{{.ID}}"><button class="ghost danger-text" type="submit">{{t $l "api.revoke"}}</button></form>{{end}}</td></tr>{{end}}
   </tbody></table></div>{{else}}<p class="muted">{{t $l "api.none"}}</p>{{end}}
 </section>
 <section class="grid pair">

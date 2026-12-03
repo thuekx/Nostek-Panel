@@ -1,6 +1,6 @@
 # EXT-02 — trash for programs built on the panel
 
-Status: BUILT v1.59.0 (2026-12-03). Builds on EXT-01 (extension points).
+Status: BUILT v1.61.0 (2026-12-03). Builds on EXT-01 (extension points).
 
 ## What
 Programs built on the panel (`panel/ext`) can now see the panel's trash and bring a website back from it, as an admin

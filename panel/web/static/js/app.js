@@ -228,11 +228,84 @@
     setTimeout(poll, 3000);
   }
 
-  // asks before a destructive button (the action still works without JavaScript: deletes go to a 7-day trash)
+  // DLG-01: asks before an important button with the panel's own dialog instead of the browser's confirm() box.
+  // Any submit button with data-confirm (or inside a form with data-confirm) asks first; the dialog's title is the
+  // button's own label, the text is the question, a red button marks something that removes or turns off.
+  // Esc, Cancel or a click outside closes it; Tab stays inside (native <dialog>); the action still works without
+  // JavaScript (deletes go to a 7-day trash). Browsers without <dialog> keep the plain confirm().
   function confirms() {
+    var dlg = null, parts = null, pending = null, closing = false;
+    var ICO_WARN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4.5M12 17.5h.01"/></svg>';
+    var ICO_ASK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6M12 17h.01"/></svg>';
+    function build() {
+      var body = document.body;
+      dlg = document.createElement("dialog");
+      dlg.className = "dlg";
+      dlg.setAttribute("aria-labelledby", "dlg-t");
+      dlg.setAttribute("aria-describedby", "dlg-m");
+      dlg.innerHTML = '<div class="dlg-card"><div class="dlg-ic"></div><div class="dlg-txt"><h2 id="dlg-t"></h2><p id="dlg-m"></p></div>' +
+        '<div class="dlg-act"><button type="button" class="ghost dlg-no"></button><button type="button" class="dlg-ok"></button></div></div>';
+      body.appendChild(dlg);
+      parts = { card: dlg.querySelector(".dlg-card"), ic: dlg.querySelector(".dlg-ic"), t: dlg.querySelector("#dlg-t"),
+        m: dlg.querySelector("#dlg-m"), no: dlg.querySelector(".dlg-no"), ok: dlg.querySelector(".dlg-ok") };
+      parts.no.textContent = body.getAttribute("data-dlgcancel") || "Cancel";
+      parts.no.addEventListener("click", function () { hide(false); });
+      parts.ok.addEventListener("click", function () { hide(true); });
+      dlg.addEventListener("cancel", function (e) { e.preventDefault(); hide(false); });
+      dlg.addEventListener("click", function (e) { if (e.target === dlg) hide(false); });
+    }
+    function label(b) {
+      var x = (b.textContent || b.value || "").replace(/\s+/g, " ").trim();
+      return x || document.body.getAttribute("data-dlgok") || "OK";
+    }
+    function show(b, text) {
+      if (!dlg) build();
+      var danger = /(^|\s)danger(-text)?(\s|$)/.test(b.className);
+      pending = b; closing = false;
+      dlg.classList.toggle("dlg-danger", danger);
+      parts.ic.innerHTML = danger ? ICO_WARN : ICO_ASK;
+      parts.t.textContent = label(b);
+      parts.m.textContent = text;
+      parts.ok.textContent = label(b);
+      parts.ok.className = "dlg-ok " + (danger ? "danger-solid" : "primary");
+      dlg.showModal();
+      // a red action starts on Cancel, so a quick Enter never deletes; other actions start on the action itself
+      (danger ? parts.no : parts.ok).focus();
+      if (reduce || !window.Motion) return;
+      var a = window.Motion.animate;
+      a(dlg, { opacity: [0, 1] }, { duration: 0.2 });
+      a(parts.card, { opacity: [0, 1], y: [24, 0], scale: [0.94, 1] }, { type: "spring", bounce: 0.32, duration: 0.5 });
+      a(parts.ic, { scale: [0.4, 1.12, 1], rotate: danger ? [0, -10, 8, -4, 0] : [-30, 0] }, { duration: 0.6, delay: 0.08 });
+      a([parts.t, parts.m, parts.no, parts.ok], { opacity: [0, 1], y: [8, 0] }, { duration: 0.3, delay: window.Motion.stagger(0.05, { startDelay: 0.1 }) });
+    }
+    function hide(ok) {
+      if (!dlg || closing) return;
+      closing = true;
+      var b = pending; pending = null;
+      function done() {
+        dlg.close();
+        dlg.classList.remove("dlg-out");
+        closing = false;
+        if (ok && b) { b.setAttribute("data-confirmed", "1"); b.click(); }
+        else if (b && b.focus) b.focus();
+      }
+      if (reduce || !window.Motion) { done(); return; }
+      dlg.classList.add("dlg-out");
+      window.Motion.animate(parts.card, { opacity: 0, y: 12, scale: 0.96 }, { duration: 0.16, ease: "easeIn" });
+      window.Motion.animate(dlg, { opacity: 0 }, { duration: 0.18 }).then(done, done);
+    }
     document.addEventListener("click", function (e) {
-      var b = e.target.closest && e.target.closest("[data-confirm]");
-      if (b && !window.confirm(b.getAttribute("data-confirm"))) e.preventDefault();
+      var b = e.target.closest && e.target.closest("button, input[type=submit], input[type=image]");
+      if (!b || b.disabled || (b.type !== "submit" && b.type !== "image") || !b.form) return;
+      var text = b.getAttribute("data-confirm") || b.form.getAttribute("data-confirm");
+      if (!text) return;
+      if (b.getAttribute("data-confirmed")) { b.removeAttribute("data-confirmed"); return; }
+      e.preventDefault();
+      if (typeof HTMLDialogElement !== "function") {
+        if (window.confirm(text)) { b.setAttribute("data-confirmed", "1"); b.click(); }
+        return;
+      }
+      show(b, text);
     });
   }
 
