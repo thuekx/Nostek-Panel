@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 // dnsTable is a resolver whose answers a test can change; a missing name is NXDOMAIN.

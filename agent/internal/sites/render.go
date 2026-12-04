@@ -5,8 +5,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/catalog"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/catalog"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 // Host is one name a site answers on.

@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/sites"
+	"github.com/thuekx/nostek-panel/agent/internal/sites"
 )
 
 var wib = time.FixedZone("WIB", 7*3600)

@@ -27,7 +27,7 @@ RUN_DIR="$R/run/nostek-agent"
 SOCK="$RUN_DIR/agent.sock"
 LOG_DIR="$R/var/log/nostek-agent"
 AGENT_HOME="$R/var/lib/nostek-agent"
-REPO_URL="https://github.com/thuekx/docker-panel-VPS.git"
+REPO_URL="https://github.com/thuekx/Nostek-Panel.git"
 SYSTEMD=1
 if [ -n "$R" ]; then   # test hooks: only active with a test root
   REPO_URL="${SITE01_TEST_REPO:-$REPO_URL}"; SYSTEMD=0   # the agent runs as a plain background process

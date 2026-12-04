@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/catalog"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/catalog"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 const oldDB = "mariadb:11.8@sha256:1111111111111111111111111111111111111111111111111111111111111111"

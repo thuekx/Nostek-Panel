@@ -7,7 +7,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/sites"
+	"github.com/thuekx/nostek-panel/agent/internal/sites"
 )
 
 func (s *Server) sftp(w http.ResponseWriter, r *http.Request) {

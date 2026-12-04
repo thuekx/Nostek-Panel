@@ -26,8 +26,8 @@ fail2ban, firewall), the panel and its agent. At the end it prints a one-time li
 ## Install
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/thuekx/docker-panel-VPS/v1.47.0/packages/inst-01/nostek-install.sh
-echo "ef9c51dcf31a6d1d8a9d3ead60783231aaec97c3f4b549be52f555b719a16f36  nostek-install.sh" | sha256sum -c -
+curl -fsSLO https://raw.githubusercontent.com/thuekx/Nostek-Panel/v1.66.0/packages/inst-01/nostek-install.sh
+echo "33d083402ad11e1632786570db666ade33128fd40b689cfa554116ea7d060125  nostek-install.sh" | sha256sum -c -
 sudo bash nostek-install.sh PREFLIGHT --domain panel.example.com
 sudo bash nostek-install.sh INSTALL --domain panel.example.com --timezone Asia/Jakarta
 ```

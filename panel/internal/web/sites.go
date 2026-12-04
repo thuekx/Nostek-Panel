@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/ext"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/ext"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 
 	"golang.org/x/crypto/bcrypt"
 )

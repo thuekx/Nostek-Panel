@@ -22,13 +22,13 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	"github.com/thuekx/docker-panel-VPS/panel/ext"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/alert"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/store"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/sysinfo"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/web"
-	webassets "github.com/thuekx/docker-panel-VPS/panel/web"
+	"github.com/thuekx/nostek-panel/panel/ext"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/alert"
+	"github.com/thuekx/nostek-panel/panel/internal/store"
+	"github.com/thuekx/nostek-panel/panel/internal/sysinfo"
+	"github.com/thuekx/nostek-panel/panel/internal/web"
+	webassets "github.com/thuekx/nostek-panel/panel/web"
 )
 
 func env(k, def string) string {

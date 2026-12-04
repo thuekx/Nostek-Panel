@@ -3,7 +3,7 @@ package web
 import (
 	"net/http"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 	"golang.org/x/crypto/bcrypt"
 	"net/url"
 	"strings"

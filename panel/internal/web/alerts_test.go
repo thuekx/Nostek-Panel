@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/alert"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/alert"
 )
 
 const testTok = "123456789:AAH-test-token-abcdefghijklmnopqrstuv"

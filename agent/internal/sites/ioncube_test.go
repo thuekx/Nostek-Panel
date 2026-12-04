@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 // ionTar is a fake loader archive with loaders for versions (and their thread-safe twins, which are skipped).

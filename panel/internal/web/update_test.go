@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
 func (f *fakeAgent) update(w http.ResponseWriter, r *http.Request, write func(int, any)) {

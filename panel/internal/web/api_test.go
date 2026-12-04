@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/auth"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/store"
+	"github.com/thuekx/nostek-panel/panel/internal/auth"
+	"github.com/thuekx/nostek-panel/panel/internal/store"
 )
 
 var apiKeyRe = regexp.MustCompile(`<code id="apikey">(npk_[A-Za-z0-9_-]{43})</code>`)

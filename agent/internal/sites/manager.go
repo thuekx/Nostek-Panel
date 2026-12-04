@@ -24,8 +24,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/catalog"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/catalog"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 // TrashDays is how long a deleted site stays restorable (SITE-DELETE-1).

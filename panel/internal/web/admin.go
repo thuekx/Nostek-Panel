@@ -4,8 +4,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/auth"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/store"
+	"github.com/thuekx/nostek-panel/panel/internal/auth"
+	"github.com/thuekx/nostek-panel/panel/internal/store"
 )
 
 // SetupLink creates a one-time link (30 min) to create the first admin. It refuses when an admin exists.

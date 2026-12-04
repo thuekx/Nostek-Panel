@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/sites"
+	"github.com/thuekx/nostek-panel/agent/internal/sites"
 )
 
 // Auto-deploy webhook (APP-02c). The secret is returned only by webhook/secret; the audit log names the action only.

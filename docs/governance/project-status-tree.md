@@ -71,5 +71,6 @@ after AUTH-02
 ├── PIMG-01 run a panel image built elsewhere (install option) ● LIVE v1.62.0 (with v1.62.0 2026-12-04 01:49 WIB)
 ├── PAGE-01 search and pages for long lists ✓ BUILT v1.63.0 2026-12-04
 ├── DASH-02 dashboard with modern charts (gauges, donuts, lines, fetch card, visitors by country, live) ✓ BUILT v1.64.0 2026-12-04
-└── EXT-03 server machine id for programs built on the panel (extension point) ✓ BUILT v1.65.0 2026-12-04
+├── EXT-03 server machine id for programs built on the panel (extension point) ✓ BUILT v1.65.0 2026-12-04
+└── REN-01 repository renamed to Nostek-Panel (update checks, scripts, links, Go modules) ✓ BUILT v1.66.0 2026-12-04
 ```

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/alert"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/alert"
 )
 
 func (f *fakeAgent) backupPlan(r *http.Request, write func(int, any)) {

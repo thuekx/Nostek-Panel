@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 func sign(sec, body string) string {

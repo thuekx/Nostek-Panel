@@ -8,8 +8,8 @@
 package main
 
 import (
-	"github.com/thuekx/docker-panel-VPS/panel/app"
-	"github.com/thuekx/docker-panel-VPS/panel/ext"
+	"github.com/thuekx/nostek-panel/panel/app"
+	"github.com/thuekx/nostek-panel/panel/ext"
 )
 
 var version = "dev"

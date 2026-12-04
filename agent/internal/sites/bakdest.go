@@ -36,8 +36,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/npbk"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/s3"
+	"github.com/thuekx/nostek-panel/agent/internal/npbk"
+	"github.com/thuekx/nostek-panel/agent/internal/s3"
 )
 
 // BackupSchedule is when scheduled server backups run.

@@ -18,10 +18,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/api"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/audit"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/sites"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/api"
+	"github.com/thuekx/nostek-panel/agent/internal/audit"
+	"github.com/thuekx/nostek-panel/agent/internal/sites"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 // Version is set at build time (-ldflags "-X main.Version=v1.2.0").

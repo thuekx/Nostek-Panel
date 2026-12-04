@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
 var qidRe = regexp.MustCompile(`^q[0-9a-f]{16}$`)

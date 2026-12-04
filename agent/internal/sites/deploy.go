@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/catalog"
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/catalog"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 // APP-02: a Node.js website is built from its Git repository into a new release folder (wp/releases/<n>) by a

@@ -20,14 +20,14 @@ import (
 
 	qrcode "github.com/skip2/go-qrcode"
 
-	"github.com/thuekx/docker-panel-VPS/panel/ext"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/alert"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/auth"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/authlog"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/i18n"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/store"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/sysinfo"
+	"github.com/thuekx/nostek-panel/panel/ext"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/alert"
+	"github.com/thuekx/nostek-panel/panel/internal/auth"
+	"github.com/thuekx/nostek-panel/panel/internal/authlog"
+	"github.com/thuekx/nostek-panel/panel/internal/i18n"
+	"github.com/thuekx/nostek-panel/panel/internal/store"
+	"github.com/thuekx/nostek-panel/panel/internal/sysinfo"
 )
 
 const (

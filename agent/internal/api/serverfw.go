@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/sites"
+	"github.com/thuekx/nostek-panel/agent/internal/sites"
 )
 
 func (s *Server) serverSecurity(w http.ResponseWriter, r *http.Request) {

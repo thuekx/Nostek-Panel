@@ -19,10 +19,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/md"
+	"github.com/thuekx/nostek-panel/panel/internal/md"
 )
 
-const repoBlob = "https://github.com/thuekx/docker-panel-VPS/blob/main/"
+const repoBlob = "https://github.com/thuekx/Nostek-Panel/blob/main/"
 
 // helpLangs are the languages every article is written in; the first is the fallback.
 var helpLangs = []string{"en", "id"}

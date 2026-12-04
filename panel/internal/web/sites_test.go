@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
 // fakeAgent answers like nostek-agent for the routes the panel uses.

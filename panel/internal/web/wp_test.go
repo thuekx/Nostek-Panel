@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
 const loginLink = "https://voltix-id.preview.nostek.dev/?nostek_login=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"

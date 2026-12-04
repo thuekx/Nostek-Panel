@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 // fakeRunner records docker calls and answers ps with a fixed state.

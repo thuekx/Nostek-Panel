@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
 var phpRe = regexp.MustCompile(`^[0-9]\.[0-9]{1,2}$`)

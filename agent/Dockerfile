@@ -16,7 +16,7 @@ ARG REVISION=unknown
 LABEL org.opencontainers.image.title="nostek-agent (build output)" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}" \
-      org.opencontainers.image.source="https://github.com/thuekx/docker-panel-VPS" \
+      org.opencontainers.image.source="https://github.com/thuekx/Nostek-Panel" \
       org.opencontainers.image.licenses="MIT"
 COPY --from=build /out/nostek-agent /nostek-agent
 ENTRYPOINT ["/nostek-agent"]

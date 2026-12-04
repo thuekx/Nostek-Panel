@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"github.com/pkg/sftp"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/authlog"
+	"github.com/thuekx/nostek-panel/panel/internal/authlog"
 	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/crypto/ssh"
 )

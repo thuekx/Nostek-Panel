@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/alert"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/store"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/sysinfo"
+	"github.com/thuekx/nostek-panel/panel/internal/alert"
+	"github.com/thuekx/nostek-panel/panel/internal/store"
+	"github.com/thuekx/nostek-panel/panel/internal/sysinfo"
 )
 
 // AlertKinds are the alerts that can be switched on and off.

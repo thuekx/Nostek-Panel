@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
 // DASH-02: the dashboard's gauges, history, traffic and security, the live part and the disk part.

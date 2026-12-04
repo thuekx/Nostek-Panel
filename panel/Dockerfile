@@ -18,7 +18,7 @@ ARG REVISION=unknown
 LABEL org.opencontainers.image.title="Nostek Panel" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}" \
-      org.opencontainers.image.source="https://github.com/thuekx/docker-panel-VPS" \
+      org.opencontainers.image.source="https://github.com/thuekx/Nostek-Panel" \
       org.opencontainers.image.licenses="MIT"
 COPY --from=build /out/nostek-panel /nostek-panel
 # the edge's WAF (SEC-01 wave 3b) runs from this image as its own container: entrypoint /nostek-waf

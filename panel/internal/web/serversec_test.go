@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
-	"github.com/thuekx/docker-panel-VPS/panel/internal/authlog"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/authlog"
 )
 
 func (f *fakeAgent) serverSec(w http.ResponseWriter, r *http.Request, write func(int, any)) {

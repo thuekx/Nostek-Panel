@@ -20,7 +20,7 @@ No secret, password, token or private e-mail belongs in this file or in any file
 | Reply language | Indonesian (artefacts — scripts, docs, register — stay in English) |
 | Time zone | WIB (Asia/Jakarta, UTC+7) |
 | GitHub identity (only one allowed) | thuekx <thuekx@kolu.web.id> |
-| Main repo (governance, docs, packages) | `thuekx/docker-panel-VPS` [VERIFIED] (public repo, MIT) |
+| Main repo (governance, docs, packages) | `thuekx/Nostek-Panel` [VERIFIED] (public repo, MIT; named `thuekx/docker-panel-VPS` until 2026-12-04, the old name redirects, REN-01) |
 | Product repos | belum ada (`thuekx/nostek-id-web` is reading material only, not a product repo of this project) |
 | Reviewer (advisory only) | ChatGPT (feed path: belum ada) |
 | Production hosts | `nostek-panel` (Ubuntu 24.04 VPS) : all-in-one Nostek Panel host (edge proxy, panel, nostek-agent, website stacks) : address, login user and SSH port are in the project file only, never in this public repo [VERIFIED] (one line each) |
@@ -135,7 +135,7 @@ No secret, password, token or private e-mail belongs in this file or in any file
 - **CI economy:** Actions minutes cost money. Harness jobs run only for what a PR touches (a `select` job); a new
   harness job gets its gate in the same PR; never trigger a full run unless really needed (say why); keep PRs few
   and batched; re-run only the failed job, at most once.
-- **No CI on other private repos** (NO-CI-PRIVATE): only `thuekx/docker-panel-VPS` uses Actions; product repos run
+- **No CI on other private repos** (NO-CI-PRIVATE): only `thuekx/Nostek-Panel` uses Actions; product repos run
   `make ci` locally and put the RESULT lines in the PR.
 - **Tags are automatic:** a close-out PR adds a row to the tag table (tag, locked script path, sha256, description);
   a workflow creates tag + release on merge after checking sha = lock.
@@ -255,7 +255,7 @@ No secret, password, token or private e-mail belongs in this file or in any file
 - Bots / channels: belum ada
 - Standing decisions: belum ada. Note 2026-11-11: this project runs on its own new VPS; `thuekx/nostek-id-web` is reading material only and is touched only for work that concerns that repo [STATED].
 - Agent names and model routing: belum ada
-- Repos: `thuekx/docker-panel-VPS` = main repo, writable [VERIFIED]. `thuekx/nostek-id-web` = read-only reference (nostek.id website) [VERIFIED + STATED].
+- Repos: `thuekx/Nostek-Panel` (formerly `thuekx/docker-panel-VPS`) = main repo, writable [VERIFIED]. `thuekx/nostek-id-web` = read-only reference (nostek.id website) [VERIFIED + STATED].
 
 ---
 

@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/spec"
+	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
 const MaxRedirects = 50

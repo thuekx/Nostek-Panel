@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/auth"
+	"github.com/thuekx/nostek-panel/panel/internal/auth"
 )
 
 // Accent colours: "teal" is the brand default; the others only change the highlight colour of the UI.

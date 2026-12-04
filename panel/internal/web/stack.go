@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/panel/internal/agent"
+	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
 // containerRow is one container as the site page shows it (STACK-01).

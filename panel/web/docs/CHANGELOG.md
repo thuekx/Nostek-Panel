@@ -3,6 +3,17 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.66.0] — 2026-12-04
+
+### Changed
+- **New repository address** (REN-01): Nostek Panel now lives at
+  [github.com/thuekx/Nostek-Panel](https://github.com/thuekx/Nostek-Panel) (before: `thuekx/docker-panel-VPS`; the old
+  address still redirects). Settings → Update looks for new releases there, links in Help open there, and the install
+  guide downloads the installer from there. Nothing changes on your websites.
+
+### For programs built on the panel (developers)
+- The Go module paths are now `github.com/thuekx/nostek-panel/panel` and `github.com/thuekx/nostek-panel/agent`.
+  Change your imports when you move to this release ([ren-01.md](docs/design/ren-01.md)).
 ## [1.65.0] — 2026-12-04
 
 ### For programs built on the panel (developers)

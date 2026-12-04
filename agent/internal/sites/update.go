@@ -27,12 +27,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/thuekx/docker-panel-VPS/agent/internal/npbk"
+	"github.com/thuekx/nostek-panel/agent/internal/npbk"
 )
 
 const (
-	updateRepo  = "https://github.com/thuekx/docker-panel-VPS.git"
-	updateAPI   = "https://api.github.com/repos/thuekx/docker-panel-VPS/releases?per_page=20"
+	updateRepo  = "https://github.com/thuekx/Nostek-Panel.git"
+	updateAPI   = "https://api.github.com/repos/thuekx/Nostek-Panel/releases?per_page=20"
 	updateCache = 10 * time.Minute
 	// UpdateCopy is the panel's copy of its database for a roll-back, written next to it just before an update.
 	UpdateCopy = "update.db"

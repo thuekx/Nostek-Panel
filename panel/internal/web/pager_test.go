@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	webassets "github.com/thuekx/docker-panel-VPS/panel/web"
+	webassets "github.com/thuekx/nostek-panel/panel/web"
 )
 
 // PAGE-01: every list that can grow long carries data-pager, so app.js gives it a search box and pages. Without
