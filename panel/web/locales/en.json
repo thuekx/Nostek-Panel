@@ -1978,5 +1978,15 @@
   "act.banner": "You are acting as %s (admin %s). Everything you do is in the audit log under your name too.",
   "act.return": "Return to my account",
   "act.blocked.title": "Not while acting as this user",
-  "act.blocked.lead": "The user's password, passkeys and two-factor login can only be changed by the user."
+  "act.blocked.lead": "The user's password, passkeys and two-factor login can only be changed by the user.",
+  "pg.search": "Search this list",
+  "pg.of": "{a}–{b} of {n}",
+  "pg.total": "{n} in total",
+  "pg.none": "Nothing in this list matches the search.",
+  "pg.prev": "Previous page",
+  "pg.next": "Next page",
+  "pg.page": "Page {n}",
+  "pg.per": "{n} per page",
+  "pg.size": "Rows per page",
+  "pg.nav": "Pages of the list"
 }

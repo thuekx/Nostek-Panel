@@ -8,7 +8,7 @@
   {{if $d.SvcErr}}<p class="banner warn">{{t $l "upd.err.agent"}}</p><details class="tech"><summary>{{t $l "bak.details"}}</summary><pre class="logs">{{$d.SvcErr}}</pre></details>
   {{else}}
   {{if $d.Unhealthy}}<p class="banner warn">{{t $l "sys.svc.bad" $d.Unhealthy}}</p>{{end}}
-  <div class="table-wrap"><table><thead><tr><th>{{t $l "sys.svc.name"}}</th><th>{{t $l "sys.svc.state"}}</th><th></th></tr></thead><tbody>
+  <div class="table-wrap"><table data-pager><thead><tr><th>{{t $l "sys.svc.name"}}</th><th>{{t $l "sys.svc.state"}}</th><th></th></tr></thead><tbody>
   {{range $d.Services}}<tr>
     <td><b>{{t $l (printf "sys.svc.n.%s" .Name)}}</b><div class="muted small"><code>{{.Name}}</code> · {{t $l (printf "sys.kind.%s" .Kind)}}</div></td>
     <td>{{if .OK}}<span class="pill s-ok">{{.State}}</span>{{else}}<span class="pill s-bad">{{.State}}</span>{{end}}{{if .Detail}}<div class="muted small">{{.Detail}}</div>{{end}}</td>

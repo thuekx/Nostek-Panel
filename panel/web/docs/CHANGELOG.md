@@ -11,6 +11,23 @@ Nothing new appears in the panel by itself in this release: no new menu or butto
   only), so a program built on the panel can recognise the server it runs on, for example for a licence check. The
   panel itself does not use it ([ext-03.md](docs/design/ext-03.md)).
 
+## [1.63.0] — 2026-12-04
+
+### Added
+- **Search and pages for long lists** (PAGE-01): every list in the panel that can grow long now gets a search box
+  above it and page buttons below it once it has more rows than fit on one page. This covers, among others, the
+  **Deploy** and **Releases** history of a website, webhook deliveries, environment variables, **Login attempts**,
+  blocked and allowed addresses, firewall (WAF) rules and events, malware scan results, domains and redirects,
+  backups, the activity log, API keys, alerts sent, sign-in history, database tables and query results, the file
+  manager, plugins and themes, disk usage, statistics and the release notes on the **Update** page. Type a few words
+  (for example a release number, a commit, an IP address or a date) and only the matching rows stay, across all
+  pages; several words must all match. Choose 10, 25, 50 or 100 rows per page. The page, the search and the page
+  size are remembered for that list while the browser tab stays open, so after **Make live** or **Block** the list
+  opens where it was. On a phone the controls stack to the full width. Short lists look as before.
+
+### Changed
+- **Activity log:** shows the last 1,000 entries (was 200), in pages of 25 with search.
+
 ## [1.62.0] — 2026-12-04
 
 ### For programs built on the panel (developers)

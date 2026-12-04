@@ -12,7 +12,7 @@
 <section class="card wide" data-anim="card" id="disk-sites">
   <div class="stat-head"><span>{{t $l "disk.sites.title"}}</span></div>
   {{if not $d.Sites}}<p class="muted">{{t $l "disk.sites.none"}}</p>{{else}}
-  <div class="table-wrap"><table class="disk-table"><thead><tr><th>{{t $l "sites.domain"}}</th><th>{{t $l "disk.size"}}</th></tr></thead><tbody>{{range $d.Sites}}
+  <div class="table-wrap"><table class="disk-table" data-pager><thead><tr><th>{{t $l "sites.domain"}}</th><th>{{t $l "disk.size"}}</th></tr></thead><tbody>{{range $d.Sites}}
     <tr><td><a href="/disk/{{.ID}}">{{.Domain}}</a><div class="bar thin"><i data-bar="{{.Pct}}"></i></div></td><td class="nowrap">{{.Size}}</td></tr>{{end}}
     <tr><td class="muted">{{t $l "disk.trash"}}</td><td class="nowrap">{{$d.Trash}}</td></tr>
   </tbody></table></div>{{end}}

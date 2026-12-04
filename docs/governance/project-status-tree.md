@@ -69,5 +69,6 @@ after AUTH-02
 ├── EXT-02 trash for programs built on the panel (extension point) ● LIVE v1.61.0 (with v1.62.0 2026-12-04 01:49 WIB)
 ├── DLG-02 fix: confirmation window centred from the first click (Firefox) ● LIVE v1.61.1 (with v1.62.0 2026-12-04 01:49 WIB)
 ├── PIMG-01 run a panel image built elsewhere (install option) ● LIVE v1.62.0 (with v1.62.0 2026-12-04 01:49 WIB)
+├── PAGE-01 search and pages for long lists ✓ BUILT v1.63.0 2026-12-04
 └── EXT-03 server machine id for programs built on the panel (extension point) ✓ BUILT v1.65.0 2026-12-04
 ```
