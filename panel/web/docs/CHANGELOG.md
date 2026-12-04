@@ -14,6 +14,25 @@ MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixe
   - The answer is never cached and follows the running release.
   - Guide: [Panel API](docs/guides/api.md). Design: [help-03.md](docs/design/help-03.md).
 
+## [1.67.0] — 2026-12-04
+
+### Added
+- **"Panel is being updated" page** (UPD-02): while Settings → Update restarts the panel, opening the panel's address
+  no longer shows a browser certificate error. A page with the panel's own certificate says the panel is being
+  updated, shows the release and the current step, and opens the panel again by itself once it is ready. Websites
+  are not affected.
+- **Eye button on password fields** (SHOW-PW-1): every password and secret field (passwords, licence keys, tokens)
+  has an eye button to show what was typed and hide it again, so typos are seen before saving.
+
+### Changed
+- **Updates keep the web gateway running** (UPD-02): an update now replaces only the panel's own containers; the
+  gateway in front of the websites keeps running, so websites stay reachable during the whole update.
+
+### Fixed
+- **Update page kept spinning** (UPD-02): after an update the Settings → Update page could keep waiting even though
+  the update had finished (for example when the panel asked to sign in again). It now opens the page again as soon
+  as the panel answers, and offers a **Reload the page** button when the wait gets long.
+
 ## [1.66.0] — 2026-12-04
 
 ### Changed

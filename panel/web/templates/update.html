@@ -13,7 +13,7 @@
 {{if $v.Error}}<p class="banner warn">{{t $l "upd.err.list"}}</p><details class="tech"><summary>{{t $l "bak.details"}}</summary><pre class="logs">{{$v.Error}}</pre></details>{{end}}
 {{if or $v.Status $v.Job}}{{$st := $v.Status}}
 <section class="card wide job" data-anim="card" id="run" data-update="/settings/update/status" data-busy-run="{{if $d.Busy}}1{{end}}"
-  data-restarting="{{t $l "upd.restarting"}}">
+  data-restarting="{{t $l "upd.restarting"}}" data-reload="{{t $l "upd.reload"}}">
   <div class="stat-head"><span><b class="ink">{{if $st}}{{t $l "upd.run" $st.From $st.Tag}}{{else}}{{t $l "upd.run.backup"}}{{end}}</b>{{if $d.Started}} <span class="muted">· {{$d.Started}}{{if $d.Ended}}–{{$d.Ended}}{{end}}</span>{{end}}</span>
   <span class="job-pill" data-upd-pill>{{if $d.Busy}}<span class="pill s-run">{{t $l "upd.phase.RUNNING"}}</span>{{else if $st}}{{if eq $st.Phase "DONE"}}<span class="pill s-ok" data-anim="pop">{{t $l "upd.phase.DONE"}}</span>{{else if eq $st.Phase "ROLLED_BACK"}}<span class="pill s-warn">{{t $l "upd.phase.ROLLED_BACK"}}</span>{{else}}<span class="pill s-bad">{{t $l "upd.phase.FAILED"}}</span>{{end}}{{else}}<span class="pill s-bad">{{t $l "upd.phase.FAILED"}}</span>{{end}}</span></div>
   {{with $v.Job}}{{if eq .State "running"}}<p class="muted" data-upd-job>{{t $l "upd.job.backup"}}{{if .Progress}} · {{.Progress}}{{end}}</p>{{else if .Error}}<p class="banner warn">{{.Error}}</p>{{end}}{{end}}

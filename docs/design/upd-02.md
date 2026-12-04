@@ -1,6 +1,6 @@
 # UPD-02 — "update in progress" page instead of a certificate error
 
-Status: PLANNED (roadmap 16, decision UPD-2, 2026-12-04). Follows UPD-01 (update from Settings → Update).
+Status: BUILT v1.67.0 (2026-12-04; roadmap 16, decision UPD-2). Follows UPD-01 (update from Settings → Update).
 
 ## Problem
 During an update the panel container is stopped and created again (PANEL-01 `UPDATE`, also on a roll-back). The
@@ -10,24 +10,35 @@ certificate name"; with HSTS on the panel domain they do not even allow continui
 new tab during an update thinks the server is broken.
 
 ## Design
-- **Fallback router** in the edge's file provider (`<data>/edge/dynamic/panel-maint.yml`, written by PANEL-01 with
-  the panel domain): `Host(<panel domain>)`, entry point `websecure`, the same certificate resolver (`le`) and the
-  lowest priority (1). While the panel container runs, its own router (longer rule, higher priority) wins; while it
-  is gone, the fallback answers with the panel's valid certificate. No certificate error any more.
-- **Maintenance responder** `maint`: a small static web server in the core stack (pinned by digest, non-root,
-  read-only, no network access except the edge network), serving only `<data>/edge/maint/` read-only. Always on,
-  so it is there before the panel goes down.
-- **Page** `index.html` (Indonesian + English, the panel's look, light/dark): "The panel is being updated", the
-  release being installed, the current step (1/4 fetch, 2/4 agent, 3/4 panel, 4/4 check, or roll-back R1–R3) and
-  the time it started (WIB / the server's zone). It reads `status.json` every 3 s and opens the panel again by
-  itself when the panel answers. Answers HTTP 503 with `Retry-After`, so monitors never count it as up.
-  When no update runs (panel down for another reason) it says "The panel is starting or temporarily unavailable"
-  instead.
-- **Status file** `status.json`: written by UPD-01 (`nostek-update.sh`) next to its own status at every step:
-  phase, from and to release, step, started. Only these fields; no log lines, no paths, no secrets.
-- Websites are not touched: the fallback router matches the panel domain only.
+- **Responder** `maint` in the core stack: the catalogue's pinned nginx (already on the server), user 101, read-only
+  root, no capabilities, `/tmp` in memory, config `core/maint/nginx.conf`, page and status read-only from
+  `<data>/edge/maint/`. Never recreated by a panel update, so it is there before the panel goes away.
+- **Fallback route** on its own Docker labels: `Host(<panel domain>)`, entry point `websecure`, the same certificate
+  resolver (`le`), priority 1. While the panel container runs, its own router (default priority = rule length) wins;
+  while it is gone, the fallback answers with the panel's valid certificate.
+- **Answers**: everything is HTTP 503 with `Retry-After: 10`, `X-Nostek-Maint: 1`, `Cache-Control: no-store` and a
+  strict CSP, the body being the page; `/.nostek-maint/status.json` is the update's status; `/maint-healthz` (204) is
+  its health check. Other names never reach it.
+- **Page** `index.html` (Indonesian or English from the browser's language, light/dark): "The panel is being
+  updated", from/to release, the current step (1/4 fetch … 4/4 check, R1–R3 roll-back) and the start time in the
+  server's zone; without a running update "The panel is starting". Every 3 s it asks the same address: once the
+  answer no longer carries `X-Nostek-Maint`, the panel is back and the page reloads.
+- **Status file** `status.json`: written by UPD-01 at every step and at the end (atomic, 0644): phase, from, to, step,
+  started, zone; each value cut to `[A-Za-z0-9._/+-]`, 40 characters. Never a log line, a path or a secret.
+- **No full stop on update**: PANEL-01 `UPDATE` no longer runs `docker compose down` before the swap; preflight runs
+  with the stack up and `compose up` recreates only what changed (panel, waf, sftp). The edge keeps serving the
+  websites and the fallback route during the whole update. A roll-back still restores the previous stack whole.
+- **Settings → Update page**: a status answer that is not its JSON (sent to sign in again after the restart, or the
+  update page) reloads the page; after 90 s without an answer it offers a **Reload the page** button.
 
-## Packages
-New revs of PANEL-01 (writes the fallback router, starts `maint`) and UPD-01 (writes `status.json`); new shas in
-their locks. Harness: stop the panel container, the panel domain still answers with the real certificate and the
-503 page; start it, the panel answers again; `status.json` holds no field beyond the list above.
+## Packages and tests
+New revs of PANEL-01 (installs the page and config, waits for `maint`, no `down` on update) and UPD-01 (writes
+`status.json`); new shas in their locks. PANEL-01 harness: responder healthy and read-only; panel stopped → its
+domain answers 503 with the page and the status file, another name does not; panel started → its own pages again;
+an update keeps the same edge container. Mutant: putting `down` back into UPDATE is caught. UPD-01 harness: the
+status file holds exactly the six fields and the result.
+
+## Also in v1.67.0: SHOW-PW-1
+Every `input[type=password]` in the panel (and in programs built on it, which use the same script) gets an eye
+button: show / hide, `aria-pressed`, labels from the locales (`pw.show`, `pw.hide`), back to hidden when the form is
+sent. A field with `data-no-eye` is left alone.

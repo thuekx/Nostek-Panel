@@ -12,6 +12,7 @@ MUTANTS=(
   's/  curl -sS -k --noproxy/  curl -sS --noproxy/'                                   # reachability check demands a certificate (bug of 2026-11-11)
   's/printf .%s\\n. $a | grep -qxF "$EXPECT_IP"/true/'                                 # DNS not checked
   's/\[ "$rev" = "$COMMIT" \] || { echo "FAIL $repo/true || { echo "FAIL $repo/'       # PIMG-01: an image of another commit runs
+  's/  \[ "$FAILS" = 0 \] || die "preflight failed (\$FAILS); current version still running"/  dc down >\/dev\/null 2>\&1/'  # UPD-02: update stops the edge (websites down, no update page)
 )
 killed=0; n=0
 for m in "${MUTANTS[@]}"; do

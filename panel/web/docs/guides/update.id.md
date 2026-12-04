@@ -18,7 +18,9 @@ website tetap berjalan.
    backup lainnya.
 4. Ketik kata sandi akun lalu tekan **Perbarui sekarang**.
 5. Halaman menampilkan langkah-langkah saat berjalan. Menjelang akhir panel restart sebentar; halaman terus bertanya
-   dan menampilkan hasilnya sendiri.
+   dan menampilkan hasilnya sendiri. Bila lama tidak ada jawaban, muncul tombol **Muat ulang halaman**.
+6. Mulai v1.67.0, siapa pun yang membuka panel saat panel restart melihat halaman **Panel sedang diperbarui** berisi
+   rilis dan langkah yang sedang berjalan, bukan error browser; halaman itu membuka panel lagi sendiri begitu siap.
 
 ## Bila ada yang gagal
 Setiap langkah diperiksa. Bila agen atau panel baru tidak mau jalan, atau pemeriksaan (VERIFY) gagal sesudahnya,

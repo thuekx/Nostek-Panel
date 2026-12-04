@@ -48,7 +48,19 @@ say() { echo "$*"; echo "$*" >> "$STATE_DIR/progress"; }
 info() { say "INFO $*"; }
 pass() { say "PASS $*"; }
 warn() { say "WARN $*"; }
-progress() { state_set step "$1"; say "PROGRESS $1 $2"; }
+progress() { state_set step "$1"; say "PROGRESS $1 $2"; maint_status; }
+# UPD-02: the update page on the panel's domain reads this while the panel is away. Only these fields, each checked
+# against a fixed pattern; never a log line, a path or a secret.
+MAINT_JSON="$NOSTEK/edge/maint/status.json"
+maint_field() { printf '%s' "$1" | tr -cd 'A-Za-z0-9._/+-' | cut -c1-40; }
+maint_status() {
+  [ -d "$NOSTEK/edge/maint" ] || return 0
+  local zone; zone="$(readlink /etc/localtime 2>/dev/null | sed 's#.*/zoneinfo/##')"
+  printf '{"phase":"%s","from":"%s","to":"%s","step":"%s","started":%s,"zone":"%s"}\n' \
+    "$(maint_field "$(state_get phase)")" "$(maint_field "$(state_get from)")" "$(maint_field "$(state_get tag)")" \
+    "$(maint_field "$(state_get step)")" "$(state_get started | tr -cd '0-9' | grep . || echo 0)" "$(maint_field "${zone:-Asia/Jakarta}")" \
+    > "$MAINT_JSON.tmp" 2>/dev/null && chmod 644 "$MAINT_JSON.tmp" && mv "$MAINT_JSON.tmp" "$MAINT_JSON"
+}
 state_get() { [ -f "$STATE_DIR/status" ] && grep -E "^$1=" "$STATE_DIR/status" | tail -n1 | cut -d= -f2-; }
 state_set() {
   mkdir -p "$STATE_DIR"; touch "$STATE_DIR/status"
@@ -56,7 +68,7 @@ state_set() {
   mv "$STATE_DIR/status.tmp" "$STATE_DIR/status"
 }
 finish() { # $1 phase DONE|FAILED|ROLLED_BACK, $2 text
-  state_set phase "$1"; state_set ended "$(now)"; state_set result "$2"
+  state_set phase "$1"; state_set ended "$(now)"; state_set result "$2"; maint_status
   say "RESULT $STEP RUN $1 $2"; rm -f "$STATE_DIR/panel.db.before"
   [ "$1" = DONE ] && exit 0; exit 1
 }

@@ -55,6 +55,20 @@ ok "only edge (80, 443) and sftp (2222) publish" '[ "$(docker ps --filter label=
 # (the page is read whole first: with pipefail, curl | grep -q fails when grep stops reading early and curl gets SIGPIPE)
 login_ok() { local page; [ "$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $D" http://127.0.0.1/)" = 301 ] && page="$(curl -sk --resolve "$D:443:127.0.0.1" "https://$D/login")" && grep -q "np_csrf\|name=\"password\"" <<<"$page"; }
 ok "http redirects, https serves the login" 'for _ in $(seq 1 15); do login_ok && break; sleep 2; done; login_ok'
+# --- UPD-02: while the panel has no route, the update page answers its domain (503); other names never reach it
+ok "update page responder healthy, read-only, page installed" '[ "$(docker inspect -f "{{.State.Health.Status}} {{.HostConfig.ReadonlyRootfs}}" nostek-core-maint-1)" = "healthy true" ] && [ "$(stat -c %a "$PANEL01_TEST_ROOT/srv/nostek/edge/maint/index.html")" = 644 ] && [ -f "$(CORE)/maint/nginx.conf" ]'
+maint_get() { curl -sk -D "$T/h" -o "$T/b" -H "Accept-Language: id" --resolve "$D:443:127.0.0.1" "https://$D$1"; }
+maint_get /settings; ok "panel running: its own answer, not the update page" '! grep -qi "^x-nostek-maint:" "$T/h"'
+docker stop nostek-core-panel-1 >/dev/null
+for _ in $(seq 1 20); do maint_get /settings/update; grep -qi "^x-nostek-maint: 1" "$T/h" && break; sleep 1; done
+ok "panel away: its domain answers 503 with the update page" 'head -n1 "$T/h" | grep -q " 503" && grep -qi "^x-nostek-maint: 1" "$T/h" && grep -qi "^retry-after:" "$T/h" && grep -q "Panel sedang diperbarui" "$T/b"'
+printf '{"phase":"RUNNING","from":"v1.0.0","to":"v1.0.1","step":"3/4","started":1,"zone":"Asia/Jakarta"}\n' > "$PANEL01_TEST_ROOT/srv/nostek/edge/maint/status.json"; chmod 644 "$PANEL01_TEST_ROOT/srv/nostek/edge/maint/status.json"
+maint_get /.nostek-maint/status.json; ok "the update's status file is served" 'grep -q "\"step\":\"3/4\"" "$T/b"'
+OTHER="$(curl -sk -o /dev/null -w "%{http_code}" -D - --resolve "other.example.test:443:127.0.0.1" "https://other.example.test/")"
+ok "another name never gets the update page" '! grep -qi "x-nostek-maint" <<<"$OTHER"'
+rm -f "$PANEL01_TEST_ROOT/srv/nostek/edge/maint/status.json"
+docker start nostek-core-panel-1 >/dev/null
+ok "panel back: its own pages again" 'for _ in $(seq 1 30); do login_ok && break; sleep 2; done; login_ok'
 run APPLY "${A[@]}" --src-commit "$COMMIT"; ok "second apply refused" '[ $RC = 3 ]'
 run SETUP-LINK "${A[@]}"; L1="$(grep -oE "https://$D/setup/[A-Za-z0-9_-]+" <<<"$OUT")"; ok "setup link printed" '[ $RC = 0 ] && [ -n "$L1" ] && has "valid_until="'
 run SETUP-LINK "${A[@]}"; ok "new setup link cancels the old one" '[ $RC = 0 ] && [ "$(curl -sk -o /dev/null -w "%{http_code}" --resolve '"$D"':443:127.0.0.1 "$L1")" != 200 ]'
@@ -77,7 +91,9 @@ run APPLY "${A[@]}" --src-commit "$COMMIT"; ok "apply shows the release, not a c
 ok "backup result hook installed" 'grep -qx "ExecStopPost=/usr/local/sbin/nostek-backup-status" "$PANEL01_TEST_ROOT/etc/systemd/system/nostek-backup.service.d/50-nostek-panel-status.conf" && grep -q "result=%s unix=%s" "$PANEL01_TEST_ROOT/usr/local/sbin/nostek-backup-status"'
 run UPDATE "${A[@]}" --src-commit "$COMMIT"; ok "update to the running commit refused" '[ $RC = 3 ]'
 echo keep > "$PANEL01_TEST_ROOT/srv/nostek/panel/marker"
-run UPDATE "${A[@]}" --src-commit "$C2"; ok "update swaps to the new release, data kept" '[ $RC = 0 ] && has "RESULT PANEL-01 UPDATE PASS version=v9.9.9" && [ "$(phase)" = APPLIED ] && [ -f "$PANEL01_TEST_ROOT/srv/nostek/panel/marker" ] && [ "$(docker run --rm nostek/panel:v9.9.9 version)" = v9.9.9 ]'
+EDGE_ID="$(docker inspect -f "{{.Id}}" nostek-core-edge-1 2>/dev/null)"
+run UPDATE "${A[@]}" --src-commit "$C2"; ok "update keeps the edge running (websites stay up)" '[ -n "$EDGE_ID" ] && [ "$(docker inspect -f "{{.Id}}" nostek-core-edge-1)" = "$EDGE_ID" ]'
+ok "update swaps to the new release, data kept" '[ $RC = 0 ] && has "RESULT PANEL-01 UPDATE PASS version=v9.9.9" && [ "$(phase)" = APPLIED ] && [ -f "$PANEL01_TEST_ROOT/srv/nostek/panel/marker" ] && [ "$(docker run --rm nostek/panel:v9.9.9 version)" = v9.9.9 ]'
 run VERIFY "${A[@]}"; ok "verify after update names the release" '[ $RC = 0 ] && has "version=v9.9.9"'
 # --- PIMG-01: a panel image built elsewhere from the same commit, pulled from a registry and run by its digest
 REG=127.0.0.1:5000/team

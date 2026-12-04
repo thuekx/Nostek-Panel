@@ -142,8 +142,16 @@ func TestUpdatePage(t *testing.T) {
 	if !strings.Contains(body, "not possible on this server yet") || !strings.Contains(body, `disabled>Update now`) {
 		t.Error("not-ready server not shown")
 	}
+	// UPD-02: the reload button's text comes from the locales
+	if tpl, _ := os.ReadFile("../../web/templates/update.html"); !strings.Contains(string(tpl), `data-reload="{{t $l "upd.reload"}}"`) {
+		t.Error("update card has no reload text")
+	}
+	if lay, _ := os.ReadFile("../../web/templates/layout.html"); !strings.Contains(string(lay), `data-pwshow="{{t .Lang "pw.show"}}"`) {
+		t.Error("layout has no eye button texts")
+	}
 	js2, _ := os.ReadFile("../../web/static/js/app.js")
-	for _, want := range []string{"function updater()", "function reveal()", "reveal(); updater(); toasts(); });"} {
+	for _, want := range []string{"function updater()", "function reveal()", "function eyes()", "reveal(); eyes(); updater(); toasts(); });",
+		"r.redirected", `X-Nostek-Maint`, `data-reload`, `input[type="password"]:not([data-no-eye])`} {
 		if !strings.Contains(string(js2), want) {
 			t.Errorf("app.js: no %s", want)
 		}
