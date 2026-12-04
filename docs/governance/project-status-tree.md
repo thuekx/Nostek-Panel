@@ -76,5 +76,6 @@ after AUTH-02
 ├── UPD-02 "update in progress" page instead of a certificate error; updates keep the edge up ✓ BUILT v1.67.0 2026-12-04
 ├── SHOW-PW-1 eye button on password and secret fields ✓ BUILT v1.67.0 2026-12-04
 ├── HELP-03 guide export (nostek-help/1) with a "Guide only" API key ✓ BUILT v1.68.0 2026-12-04
-└── FORM-ROW-1 buttons line up with their field, wide key fields ✓ BUILT v1.68.1 2026-12-04
+├── FORM-ROW-1 buttons line up with their field, wide key fields ✓ BUILT v1.68.1 2026-12-04
+└── UPD-03 update waits until the panel image built elsewhere exists for the release ✓ BUILT v1.68.2 2026-12-04
 ```

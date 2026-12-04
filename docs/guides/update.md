@@ -30,6 +30,11 @@ If the page says **Failed**, putting the previous release back also failed. The 
 `sudo cat /var/log/nostek-update.log` shows what happened, and the server backup made before the update can be
 restored.
 
+## "The panel image for vX.Y.Z is not available yet"
+The server runs a panel image built elsewhere (install option "panel image"), and the image for that release is not
+in its registry yet, or this server cannot read it with its registry login. Nothing was changed. Start the update
+again once the image for that release is published.
+
 ## "Not possible on this server yet"
 The server runs a release from before v1.38.0. Install v1.38.0 once with the update runbook; every later release can
 then come from the panel.

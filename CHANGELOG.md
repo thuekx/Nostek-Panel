@@ -3,6 +3,16 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.68.2] — 2026-12-04
+
+### Fixed
+- **Update waits for the panel image** (UPD-03): on a server that runs a panel image built elsewhere (install option
+  "panel image"), Settings → Update now checks first that the image for the chosen release is already in its
+  registry and readable with the server's own login. If it is not there yet, the update does not start and the page
+  says "the panel image for vX.Y.Z is not available yet"; nothing is backed up, stopped or changed. Before, the
+  update started, failed on the download and put the previous release back. Servers that build the panel themselves
+  are not affected.
+
 ## [1.68.1] — 2026-12-04
 
 ### Fixed

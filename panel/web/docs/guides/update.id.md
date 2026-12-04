@@ -31,6 +31,11 @@ Bila halaman menampilkan **Gagal**, pemasangan kembali rilis sebelumnya juga gag
 server, `sudo cat /var/log/nostek-update.log` menunjukkan apa yang terjadi, dan backup server yang dibuat sebelum
 pembaruan bisa dipulihkan.
 
+## "The panel image for vX.Y.Z is not available yet"
+Server menjalankan image panel yang dibuat di tempat lain (opsi pemasangan "panel image"), dan image untuk rilis itu
+belum ada di registry-nya, atau server ini tidak bisa membacanya dengan login registry-nya. Tidak ada yang diubah.
+Jalankan pembaruan lagi setelah image untuk rilis itu terbit.
+
 ## "Belum bisa di server ini"
 Server menjalankan rilis dari sebelum v1.38.0. Pasang v1.38.0 sekali dengan runbook pembaruan; setiap rilis
 sesudahnya bisa datang dari panel.

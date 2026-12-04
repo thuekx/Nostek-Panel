@@ -42,6 +42,9 @@ const (
 
 var tagRe = regexp.MustCompile(`^v(\d{1,4})\.(\d{1,4})\.(\d{1,4})$`)
 
+// imageRepoRe is an image repository without tag or digest (registry host[:port]/path), as PANEL-01 keeps it.
+var imageRepoRe = regexp.MustCompile(`^[a-z0-9]+([._-][a-z0-9]+)*(\.[a-z0-9]+([._-][a-z0-9]+)*)*(:[0-9]{1,5})?(/[a-z0-9]+([._-][a-z0-9]+)*)+$`)
+
 // Release is one published release.
 type Release struct {
 	Tag       string    `json:"tag"`
@@ -380,6 +383,25 @@ func (m *Manager) tagCommit(ctx context.Context, tag string) (string, error) {
 	return "", fmt.Errorf("%w: release %s was not found in the repository", ErrBadInput, tag)
 }
 
+// panelImageReady (UPD-03): on a server whose panel runs an image built elsewhere (PANEL-01 state panel_image), the
+// update starts only when that image already exists for the release and this server can read it with its own
+// registry login. Without the check, the update stops the panel, fails on the pull and rolls back.
+func (u *updater) panelImageReady(ctx context.Context, tag string) error {
+	img := u.pkgState("panel-01", "panel_image")
+	if img == "" || img == "none" {
+		return nil
+	}
+	if !imageRepoRe.MatchString(img) {
+		return fmt.Errorf("%w: the panel image name kept by PANEL-01 is not valid; nothing was changed", ErrBadInput)
+	}
+	cctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	defer cancel()
+	if _, err := u.host.Host(cctx, nil, "docker", "--config", "/root/.docker", "manifest", "inspect", img+":"+tag); err != nil {
+		return fmt.Errorf("%w: the panel image for %s is not available yet (%s:%s cannot be read with this server's registry login); nothing was changed. Start the update again once that image is published", ErrBadInput, tag, img, tag)
+	}
+	return nil
+}
+
 // StartUpdate starts an update to tag. With a passphrase, a server backup is made first; the update then starts
 // only when the backup succeeded. It returns the job that makes the backup and starts the updater.
 func (m *Manager) StartUpdate(ctx context.Context, tag, pass, panelVersion, agentVersion string) (string, error) {
@@ -408,6 +430,9 @@ func (m *Manager) StartUpdate(ctx context.Context, tag, pass, panelVersion, agen
 	}
 	if !verNewer(tag, cur) {
 		return "", fmt.Errorf("%w: %s is not newer than the running %s", ErrBadInput, tag, cur)
+	}
+	if err := u.panelImageReady(ctx, tag); err != nil {
+		return "", err
 	}
 	backupCopy := ""
 	if pass != "" {
