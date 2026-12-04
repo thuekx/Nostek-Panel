@@ -11,6 +11,40 @@ Nothing new appears in the panel by itself in this release: no new menu or butto
   only), so a program built on the panel can recognise the server it runs on, for example for a licence check. The
   panel itself does not use it ([ext-03.md](docs/design/ext-03.md)).
 
+## [1.64.0] — 2026-12-04
+
+### Added
+- **New dashboard with charts** (DASH-02): the dashboard is now a page of live cards instead of plain bars.
+  - A **server card** in the style of a "fetch" tool: host name, operating system, kernel, CPU model and count,
+    physical or virtual machine, memory and swap, disk, uptime, Docker version, panel release and time zone.
+  - **Gauges** for CPU, memory and disk that turn yellow or red when the server gets busy or full. A value that
+    could not be read, or a CPU sample older than 15 minutes, stays grey with "—", never green.
+  - **CPU and memory** and **network in and out** as line charts over 24 hours, 7 days or 31 days (buttons at the
+    top); point at a chart to see the values at that time.
+  - **Load** for 1, 5 and 15 minutes with a 24-hour line, **containers** as a ring (running, stopped, paused) and
+    the last backup.
+  - **Visits to all websites, today**: requests, visitors, bandwidth and errors compared with yesterday, requests
+    per hour over the last 24 hours, the busiest websites and the answers (2xx to 5xx) as rings.
+  - **What fills the disk** (websites, Docker, trash, system, free) and **failed panel sign-ins** of the last
+    24 hours.
+  - The cards refresh by themselves every 15 seconds while the page is open; the time at the top shows when the
+    data was read and says so when the panel did not answer.
+- **Charts on a website's Statistics page:** requests and visitors per day, today per hour as a strip of coloured
+  cells, the answers and people against bots as rings, and CPU and memory as line charts. "Show as a table" under
+  each chart still lists every number.
+- **Containers as rings:** the CPU and memory of each container on a website's page are now shown as small rings
+  that follow the live values.
+- **Visitors by country:** the dashboard shows today's visitors of all websites by country, and a website's
+  Statistics page those of the chosen period, as a ring with flags (the five largest countries, other countries and
+  unknown). The country is looked up on the server itself in the free "IP to Country Lite" list of DB-IP.com
+  (CC BY 4.0, named under the chart); no visitor address leaves the server. The server downloads the list by itself
+  within an hour after the update and every month after that (about 8 MB). Until it is there, the card says so and
+  countries stay unknown; visits from before the update have no country.
+
+### Changed
+- The agent now also measures the server's network traffic every 5 minutes (needed for the network chart; the first
+  point appears within 10 minutes after the update).
+
 ## [1.63.0] — 2026-12-04
 
 ### Added

@@ -39,6 +39,19 @@ type Snapshot struct {
 	DockerStatus            Status
 	BackupLast              time.Time
 	BackupStatus            Status
+
+	// DASH-02: more of the server for the dashboard's "fetch" card and gauges
+	At                    time.Time // when this snapshot was read
+	Load5, Load15         float64
+	ProcsRunning, Procs   int
+	SwapTotalMB, SwapUsed int64
+	MemCacheMB            int64  // page cache + buffers (given back when needed)
+	CPUModel              string // model name of the first CPU
+	Virtual               string // "vm" when the CPU reports a hypervisor, "metal" when not, "" unknown
+	OS, Kernel, Arch      string // from Docker's view of the host
+	Images                int
+	ContainersStopped     int
+	ContainersPaused      int
 }
 
 type Reader struct {
@@ -50,14 +63,18 @@ type Reader struct {
 }
 
 func (r Reader) Read(ctx context.Context) Snapshot {
-	s := Snapshot{Hostname: r.Hostname, MemStatus: Unknown, DiskStatus: Unknown, LoadStatus: Unknown, DockerStatus: Unknown, BackupStatus: Unknown}
+	s := Snapshot{Hostname: r.Hostname, MemStatus: Unknown, DiskStatus: Unknown, LoadStatus: Unknown, DockerStatus: Unknown, BackupStatus: Unknown, At: time.Now()}
 	if mi, err := readKV(r.ProcDir + "/meminfo"); err == nil {
 		tot, avail := mi["MemTotal"]/1024, mi["MemAvailable"]/1024
 		if tot > 0 {
 			s.MemTotalMB, s.MemUsedMB = tot, tot-avail
 			s.MemStatus = level(float64(s.MemUsedMB)/float64(tot), 0.80, 0.92)
+			s.MemCacheMB = (mi["Cached"] + mi["Buffers"] + mi["SReclaimable"]) / 1024
 		}
+		s.SwapTotalMB = mi["SwapTotal"] / 1024
+		s.SwapUsed = (mi["SwapTotal"] - mi["SwapFree"]) / 1024
 	}
+	r.cpuInfo(&s)
 	var st syscall.Statfs_t
 	if r.DiskPath != "" && syscall.Statfs(r.DiskPath, &st) == nil && st.Blocks > 0 {
 		tot := float64(st.Blocks) * float64(st.Bsize)
@@ -66,8 +83,17 @@ func (r Reader) Read(ctx context.Context) Snapshot {
 		s.DiskStatus = level((tot-free)/tot, 0.80, 0.90)
 	}
 	if b, err := os.ReadFile(r.ProcDir + "/loadavg"); err == nil {
-		if f := strings.Fields(string(b)); len(f) > 0 {
+		f := strings.Fields(string(b))
+		if len(f) > 0 {
 			s.Load1, _ = strconv.ParseFloat(f[0], 64)
+		}
+		if len(f) > 3 {
+			s.Load5, _ = strconv.ParseFloat(f[1], 64)
+			s.Load15, _ = strconv.ParseFloat(f[2], 64)
+			if a, b, ok := strings.Cut(f[3], "/"); ok {
+				s.ProcsRunning, _ = strconv.Atoi(a)
+				s.Procs, _ = strconv.Atoi(b)
+			}
 		}
 		s.CPUs = countCPUs(r.ProcDir + "/cpuinfo")
 		if s.CPUs > 0 {
@@ -125,6 +151,43 @@ func countCPUs(path string) int {
 	return strings.Count(string(b), "\nprocessor") + map[bool]int{true: 1, false: 0}[strings.HasPrefix(string(b), "processor")]
 }
 
+// cpuInfo reads the CPU model and whether the CPU says it runs under a hypervisor.
+func (r Reader) cpuInfo(s *Snapshot) {
+	f, err := os.Open(r.ProcDir + "/cpuinfo")
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 64<<10), 1<<20)
+	flags := false
+	for sc.Scan() {
+		k, v, ok := strings.Cut(sc.Text(), ":")
+		if !ok {
+			continue
+		}
+		k, v = strings.TrimSpace(k), strings.TrimSpace(v)
+		switch {
+		case s.CPUModel == "" && (k == "model name" || k == "Model" || k == "cpu model"):
+			s.CPUModel = strings.Join(strings.Fields(v), " ")
+		case !flags && (k == "flags" || k == "Features"):
+			flags = true
+			s.Virtual = "metal"
+			for _, x := range strings.Fields(v) {
+				if x == "hypervisor" {
+					s.Virtual = "vm"
+				}
+			}
+			if k == "Features" { // arm64 does not report a hypervisor flag
+				s.Virtual = ""
+			}
+		}
+		if s.CPUModel != "" && flags {
+			return
+		}
+	}
+}
+
 func (r Reader) docker(ctx context.Context, s *Snapshot) {
 	if r.DockerURL == "" {
 		return
@@ -147,12 +210,20 @@ func (r Reader) docker(ctx context.Context, s *Snapshot) {
 		ServerVersion     string
 		Containers        int
 		ContainersRunning int
+		ContainersPaused  int
+		ContainersStopped int
+		Images            int
+		OperatingSystem   string
+		KernelVersion     string
+		Architecture      string
 	}
 	if json.NewDecoder(resp.Body).Decode(&info) != nil {
 		s.DockerStatus = Unknown
 		return
 	}
 	s.DockerVersion, s.ContainersTotal, s.ContainersRunning = info.ServerVersion, info.Containers, info.ContainersRunning
+	s.ContainersPaused, s.ContainersStopped, s.Images = info.ContainersPaused, info.ContainersStopped, info.Images
+	s.OS, s.Kernel, s.Arch = info.OperatingSystem, info.KernelVersion, info.Architecture
 	s.DockerStatus = OK
 }
 

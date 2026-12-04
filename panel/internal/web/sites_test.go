@@ -105,6 +105,7 @@ type fakeAgent struct {
 	watch      agent.WatchView // OPS-01 wave 2
 	watchAsk   []string
 	usage      agent.Usage
+	traffic    *agent.Traffic // DASH-02 (nil = the agent answers 500)
 }
 
 func (f *fakeAgent) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -235,6 +236,14 @@ func (f *fakeAgent) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/v1/watchdog" {
 		f.watchAsk = append(f.watchAsk, r.URL.RawQuery)
 		write(200, f.watch)
+		return
+	}
+	if r.URL.Path == "/v1/traffic" {
+		if f.traffic == nil {
+			write(500, map[string]string{"error": "down"})
+			return
+		}
+		write(200, f.traffic)
 		return
 	}
 	if r.URL.Path == "/v1/usage" || r.URL.Path == "/v1/sites/voltix-id/usage" {

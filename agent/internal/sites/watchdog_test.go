@@ -2,6 +2,7 @@ package sites
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -128,8 +129,14 @@ func TestUsage(t *testing.T) {
 	f.stats = `{"Name":"` + p + `-web-1","CPUPerc":"12.50%","MemUsage":"100MiB / 512MiB"}` + "\n" +
 		`{"Name":"` + p + `-db-1","CPUPerc":"2.50%","MemUsage":"50MiB / 512MiB"}` + "\n" +
 		`{"Name":"other-web-1","CPUPerc":"90%","MemUsage":"1GiB / 2GiB"}`
+	_ = os.MkdirAll(filepath.Join(proc, "net"), 0o755)
+	netdev := func(eth, dock uint64) {
+		_ = os.WriteFile(filepath.Join(proc, "net", "dev"), []byte(fmt.Sprintf("%s    lo: 73046754    6817    0    0    0     0          0         0 73046754    6817    0    0    0     0       0          0\n  eth0: %d    100    0    0    0     0          0         0 %d    90    0    0    0     0       0          0\ndocker0: %d 1 0 0 0 0 0 0 %d 1 0 0 0 0 0 0\nveth1a2b: %d 1 0 0 0 0 0 0 %d 1 0 0 0 0 0 0\n", "Inter-|   Receive                                                |  Transmit\n face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed\n", eth, eth/2, dock, dock, dock, dock)), 0o644)
+	}
+	netdev(1000000, 5000)
 	t0 := time.Date(2026, 11, 23, 10, 0, 0, 0, time.UTC)
 	m.UsageTick(context.Background(), t0)
+	netdev(1000000+300*3000, 999999)
 	write("cpu  200 0 200 1400 0 0 0 0 0 0\ncpu0 100 0 100 700 0 0 0\ncpu1 100 0 100 700 0 0 0\n")
 	m.UsageTick(context.Background(), t0.Add(5*time.Minute))
 	m.UsageTick(context.Background(), t0.Add(65*time.Minute))
@@ -143,6 +150,12 @@ func TestUsage(t *testing.T) {
 	sv, _ := m.Usage("")
 	if len(sv.Recent) != 3 || sv.Recent[0].CPU != 0 || sv.Recent[1].CPU != 50 || sv.Recent[1].Mem != 1000000<<10 || sv.Recent[1].Load != 0.5 || sv.MemMax != 4000000<<10 {
 		t.Fatalf("server %+v", sv)
+	}
+	if sv.Recent[0].Net || !sv.Recent[1].Net || sv.Recent[1].Rx != 3000 || sv.Recent[1].Tx != 1500 {
+		t.Errorf("network (only eth0, per second over 5 min): %+v %+v", sv.Recent[0], sv.Recent[1])
+	}
+	if !sv.Hours[0].Net || sv.Hours[0].Rx != 3000 {
+		t.Errorf("hour network %+v", sv.Hours[0])
 	}
 	if sv.Hours[0].CPU != 25 { // the average of the hour's two samples
 		t.Errorf("hour %+v", sv.Hours[0])
