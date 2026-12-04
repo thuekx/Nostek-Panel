@@ -68,5 +68,6 @@ after AUTH-02
 ├── DLG-01 own confirmation window instead of the browser box ✓ BUILT v1.60.0 2026-12-03
 ├── EXT-02 trash for programs built on the panel (extension point) ✓ BUILT v1.61.0 2026-12-03
 ├── DLG-02 fix: confirmation window centred from the first click (Firefox) ✓ BUILT v1.61.1 2026-12-04
-└── PIMG-01 run a panel image built elsewhere (install option) ✓ BUILT v1.62.0 2026-12-04
+├── PIMG-01 run a panel image built elsewhere (install option) ✓ BUILT v1.62.0 2026-12-04
+└── PAGE-01 search and pages for long lists ✓ BUILT v1.63.0 2026-12-04
 ```

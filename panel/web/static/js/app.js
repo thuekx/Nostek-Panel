@@ -569,5 +569,100 @@
     setTimeout(poll, 2000);
   }
 
-  document.addEventListener("DOMContentLoaded", function () { logo(); entrances(); bars(); counters(); copy(); job(); stack(); confirms(); uploads(); editor(); menus(); busy(); go(); passkeys(); reveal(); updater(); toasts(); });
+  // PAGE-01: a long list (table rows, list items, or children marked data-pager-item) inside an element with
+  // data-pager="<rows per page>" gets a search box and pages once it holds more rows than one page. Without
+  // JavaScript every row stays visible. Rows marked data-pager-fixed (like "up one folder") always stay. The page,
+  // the search and the page size are kept per list for this tab, so a list opens where it was after a form post.
+  function pagers() {
+    var body = document.body, sizes = [10, 25, 50, 100];
+    function txt(k, d) { return body.getAttribute("data-pg" + k) || d; }
+    function store(key, v) {
+      try { if (v === undefined) return JSON.parse(sessionStorage.getItem(key) || "null"); sessionStorage.setItem(key, JSON.stringify(v)); } catch (e) { return null; }
+    }
+    function norm(t) { return (t || "").toLowerCase().replace(/\s+/g, " "); }
+    function rowsOf(el) {
+      var list;
+      if (el.tagName === "TABLE") list = Array.prototype.slice.call(el.tBodies).reduce(function (a, b) { return a.concat(Array.prototype.slice.call(b.rows)); }, []);
+      else if (el.tagName === "UL" || el.tagName === "OL") list = Array.prototype.slice.call(el.children).filter(function (c) { return c.tagName === "LI"; });
+      else list = Array.prototype.slice.call(el.querySelectorAll("[data-pager-item]")).filter(function (c) { return c.parentNode === el; });
+      return list.filter(function (r) { return !r.hasAttribute("data-pager-fixed"); });
+    }
+    all("[data-pager]").forEach(function (el, idx) {
+      var rows = rowsOf(el), base = parseInt(el.getAttribute("data-pager"), 10) || 10;
+      if (rows.length <= base) return;
+      rows.forEach(function (r) { r._pgText = norm(r.textContent); });
+      var key = "pg:" + location.pathname + ":" + (el.id || (el.closest("[id]") || {}).id || "") + ":" + idx;
+      var st = store(key) || {};
+      var size = sizes.indexOf(st.n) >= 0 || st.n === base ? st.n : base, page = st.p || 1, q = st.q || "";
+      var anchor = el.closest(".table-wrap") || el;
+      var bar = document.createElement("div"); bar.className = "pager-bar";
+      var input = document.createElement("input");
+      input.type = "search"; input.className = "pager-q"; input.placeholder = txt("search", "Search"); input.value = q;
+      input.setAttribute("aria-label", txt("search", "Search")); input.autocomplete = "off"; input.spellcheck = false;
+      var count = document.createElement("span"); count.className = "pager-count muted small"; count.setAttribute("aria-live", "polite");
+      bar.appendChild(input); bar.appendChild(count);
+      var foot = document.createElement("nav"); foot.className = "pager-foot"; foot.setAttribute("aria-label", txt("nav", "Pages"));
+      var nums = document.createElement("div"); nums.className = "pager-nums";
+      var pick = document.createElement("select"); pick.className = "pager-size"; pick.setAttribute("aria-label", txt("size", "Rows per page"));
+      (sizes.indexOf(base) >= 0 ? sizes : [base].concat(sizes)).forEach(function (n) {
+        var o = document.createElement("option"); o.value = String(n); o.textContent = txt("per", "{n} / page").replace("{n}", n);
+        if (n === size) o.selected = true; pick.appendChild(o);
+      });
+      foot.appendChild(nums); foot.appendChild(pick);
+      var none = document.createElement("p"); none.className = "muted pager-none"; none.hidden = true; none.textContent = txt("none", "Nothing matches the search.");
+      anchor.parentNode.insertBefore(bar, anchor);
+      anchor.insertAdjacentElement("afterend", foot);
+      foot.insertAdjacentElement("beforebegin", none);
+      function btn(label, p, cur, aria) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "ghost pager-btn" + (cur ? " on" : "");
+        b.textContent = label; if (aria) b.setAttribute("aria-label", aria);
+        if (cur) b.setAttribute("aria-current", "page");
+        if (p === null) b.disabled = true; else b.addEventListener("click", function () { page = p; draw(true); });
+        nums.appendChild(b);
+      }
+      function draw(moved) {
+        var words = norm(q).trim().split(" ").filter(Boolean);
+        var hit = rows.filter(function (r) { return words.every(function (w) { return r._pgText.indexOf(w) >= 0; }); });
+        var pages = Math.max(1, Math.ceil(hit.length / size));
+        if (page > pages) page = pages;
+        if (page < 1) page = 1;
+        var from = (page - 1) * size, to = Math.min(hit.length, from + size), shown = hit.slice(from, to);
+        rows.forEach(function (r) { r.hidden = true; });
+        shown.forEach(function (r) { r.hidden = false; });
+        count.textContent = hit.length ? txt("of", "{a}–{b} of {n}").replace("{a}", from + 1).replace("{b}", to).replace("{n}", hit.length) +
+          (words.length ? " · " + txt("total", "{n} in total").replace("{n}", rows.length) : "") : "";
+        none.hidden = hit.length > 0;
+        nums.textContent = "";
+        btn("‹", page > 1 ? page - 1 : null, false, txt("prev", "Previous page"));
+        var list = [];
+        for (var i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - page) <= 1) list.push(i);
+        var last = 0;
+        list.forEach(function (i) {
+          if (i - last > 1) { var gap = document.createElement("span"); gap.className = "pager-gap muted"; gap.textContent = "…"; nums.appendChild(gap); }
+          btn(String(i), i, i === page, txt("page", "Page {n}").replace("{n}", i)); last = i;
+        });
+        btn("›", page < pages ? page + 1 : null, false, txt("next", "Next page"));
+        foot.hidden = hit.length <= size && size === base;
+        store(key, { q: q, p: page, n: size });
+        if (moved) {
+          var top = bar.getBoundingClientRect().top;
+          if (top < 0) bar.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+          if (!reduce && window.Motion && shown.length) window.Motion.animate(shown, { opacity: [0, 1], y: [4, 0] }, { duration: 0.25, delay: window.Motion.stagger(0.015) });
+        }
+      }
+      var t = null;
+      input.addEventListener("input", function () { clearTimeout(t); t = setTimeout(function () { q = input.value; page = 1; draw(false); }, 120); });
+      input.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+      pick.addEventListener("change", function () { var first = (page - 1) * size; size = parseInt(pick.value, 10) || base; page = Math.floor(first / size) + 1; draw(true); });
+      // A link to a row (#id) that sits on another page opens that page.
+      if (location.hash.length > 1) {
+        var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        var at = target ? rows.filter(function (r) { return r === target || r.contains(target); })[0] : null;
+        if (at) { q = ""; input.value = ""; page = Math.floor(rows.indexOf(at) / size) + 1; }
+      }
+      draw(false);
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () { pagers(); logo(); entrances(); bars(); counters(); copy(); job(); stack(); confirms(); uploads(); editor(); menus(); busy(); go(); passkeys(); reveal(); updater(); toasts(); });
 })();
