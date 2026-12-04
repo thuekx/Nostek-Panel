@@ -81,8 +81,9 @@ var hostBins = map[string]string{
 	"nginx":        "/usr/sbin/nginx",
 	"mariadb":      "/usr/bin/mariadb",
 	"mariadb-dump": "/usr/bin/mariadb-dump",
-	"ufw":          "/usr/sbin/ufw", // DB-02: the database ports (also without the native engine)
-	"git":          "/usr/bin/git",  // UPD-01: which commit a release tag names
+	"ufw":          "/usr/sbin/ufw",   // DB-02: the database ports (also without the native engine)
+	"git":          "/usr/bin/git",    // UPD-01: which commit a release tag names
+	"docker":       "/usr/bin/docker", // UPD-03: is the panel image built elsewhere there for the release
 	// SRV-01: the SSH ports (never closed from the panel) and fail2ban
 	"sshd":            "/usr/sbin/sshd",
 	"fail2ban-client": "/usr/bin/fail2ban-client",

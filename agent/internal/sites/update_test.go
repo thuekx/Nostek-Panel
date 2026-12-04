@@ -268,3 +268,68 @@ func TestStartUpdateWithBackup(t *testing.T) {
 		t.Fatal("the backup copy was left behind")
 	}
 }
+
+// UPD-03: with a panel image built elsewhere, the update starts only when that image exists for the release.
+func TestStartUpdatePanelImage(t *testing.T) {
+	m, h, _, _ := updEnv(t)
+	ctx := context.Background()
+	state := filepath.Join(m.updr().varLib, "panel-01", "state")
+	base := "phase=APPLIED\ncommit=" + c137 + "\nrelease=v1.37.0\n"
+	systemdRuns := func() int {
+		n := 0
+		for _, c := range h.calls {
+			if strings.HasPrefix(c, "systemd-run ") {
+				n++
+			}
+		}
+		return n
+	}
+
+	os.WriteFile(state, []byte(base+"panel_image=registry.example.com:5000/acme/panel\n"), 0o644)
+	h.fail = "manifest inspect"
+	_, err := m.StartUpdate(ctx, "v1.38.0", "", "", "")
+	if !errors.Is(err, ErrBadInput) || !strings.Contains(err.Error(), "panel image for v1.38.0 is not available yet") ||
+		!strings.Contains(err.Error(), "registry.example.com:5000/acme/panel:v1.38.0") {
+		t.Fatalf("missing image: %v", err)
+	}
+	if len(h.calls) != 1 || h.calls[0] != "docker --config /root/.docker manifest inspect registry.example.com:5000/acme/panel:v1.38.0" || systemdRuns() != 0 {
+		t.Fatalf("only the image check may run: %v", h.calls)
+	}
+	if v := m.UpdateInfo(ctx, false); v.Status != nil || v.Job != nil {
+		t.Fatalf("a refused start leaves no status: %+v", v)
+	}
+
+	h.fail, h.calls = "", nil
+	id, err := m.StartUpdate(ctx, "v1.38.0", "", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if j := waitJob(t, m, id); j.State != "done" || systemdRuns() != 1 || !strings.HasPrefix(h.calls[0], "docker ") {
+		t.Fatalf("image there: job %+v calls %v", j, h.calls)
+	}
+	os.Remove(filepath.Join(m.updr().dir(), "status"))
+
+	for _, bad := range []string{"panel", "Registry.example.com/x", "reg.example.com/x:tag", "reg.example.com/x --help", "-x/y"} {
+		os.WriteFile(state, []byte(base+"panel_image="+bad+"\n"), 0o644)
+		h.calls = nil
+		if _, err := m.StartUpdate(ctx, "v1.38.0", "", "", ""); !errors.Is(err, ErrBadInput) || len(h.calls) != 0 {
+			t.Fatalf("%q: %v %v", bad, err, h.calls)
+		}
+	}
+
+	for _, none := range []string{"panel_image=none\n", ""} {
+		os.WriteFile(state, []byte(base+none), 0o644)
+		h.calls = nil
+		id, err := m.StartUpdate(ctx, "v1.38.0", "", "", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		waitJob(t, m, id)
+		for _, c := range h.calls {
+			if strings.HasPrefix(c, "docker ") {
+				t.Fatalf("%q: an image built here needs no check: %v", none, h.calls)
+			}
+		}
+		os.Remove(filepath.Join(m.updr().dir(), "status"))
+	}
+}
