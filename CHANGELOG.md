@@ -14,6 +14,56 @@ MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixe
 ### For programs built on the panel (developers)
 - The Go module paths are now `github.com/thuekx/nostek-panel/panel` and `github.com/thuekx/nostek-panel/agent`.
   Change your imports when you move to this release ([ren-01.md](docs/design/ren-01.md)).
+## [1.64.0] — 2026-12-04
+
+### Added
+- **New dashboard with charts** (DASH-02): the dashboard is now a page of live cards instead of plain bars.
+  - A **server card** in the style of a "fetch" tool: host name, operating system, kernel, CPU model and count,
+    physical or virtual machine, memory and swap, disk, uptime, Docker version, panel release and time zone.
+  - **Gauges** for CPU, memory and disk that turn yellow or red when the server gets busy or full. A value that
+    could not be read, or a CPU sample older than 15 minutes, stays grey with "—", never green.
+  - **CPU and memory** and **network in and out** as line charts over 24 hours, 7 days or 31 days (buttons at the
+    top); point at a chart to see the values at that time.
+  - **Load** for 1, 5 and 15 minutes with a 24-hour line, **containers** as a ring (running, stopped, paused) and
+    the last backup.
+  - **Visits to all websites, today**: requests, visitors, bandwidth and errors compared with yesterday, requests
+    per hour over the last 24 hours, the busiest websites and the answers (2xx to 5xx) as rings.
+  - **What fills the disk** (websites, Docker, trash, system, free) and **failed panel sign-ins** of the last
+    24 hours.
+  - The cards refresh by themselves every 15 seconds while the page is open; the time at the top shows when the
+    data was read and says so when the panel did not answer.
+- **Charts on a website's Statistics page:** requests and visitors per day, today per hour as a strip of coloured
+  cells, the answers and people against bots as rings, and CPU and memory as line charts. "Show as a table" under
+  each chart still lists every number.
+- **Containers as rings:** the CPU and memory of each container on a website's page are now shown as small rings
+  that follow the live values.
+- **Visitors by country:** the dashboard shows today's visitors of all websites by country, and a website's
+  Statistics page those of the chosen period, as a ring with flags (the five largest countries, other countries and
+  unknown). The country is looked up on the server itself in the free "IP to Country Lite" list of DB-IP.com
+  (CC BY 4.0, named under the chart); no visitor address leaves the server. The server downloads the list by itself
+  within an hour after the update and every month after that (about 8 MB). Until it is there, the card says so and
+  countries stay unknown; visits from before the update have no country.
+
+### Changed
+- The agent now also measures the server's network traffic every 5 minutes (needed for the network chart; the first
+  point appears within 10 minutes after the update).
+
+## [1.63.0] — 2026-12-04
+
+### Added
+- **Search and pages for long lists** (PAGE-01): every list in the panel that can grow long now gets a search box
+  above it and page buttons below it once it has more rows than fit on one page. This covers, among others, the
+  **Deploy** and **Releases** history of a website, webhook deliveries, environment variables, **Login attempts**,
+  blocked and allowed addresses, firewall (WAF) rules and events, malware scan results, domains and redirects,
+  backups, the activity log, API keys, alerts sent, sign-in history, database tables and query results, the file
+  manager, plugins and themes, disk usage, statistics and the release notes on the **Update** page. Type a few words
+  (for example a release number, a commit, an IP address or a date) and only the matching rows stay, across all
+  pages; several words must all match. Choose 10, 25, 50 or 100 rows per page. The page, the search and the page
+  size are remembered for that list while the browser tab stays open, so after **Make live** or **Block** the list
+  opens where it was. On a phone the controls stack to the full width. Short lists look as before.
+
+### Changed
+- **Activity log:** shows the last 1,000 entries (was 200), in pages of 25 with search.
 
 ## [1.62.0] — 2026-12-04
 

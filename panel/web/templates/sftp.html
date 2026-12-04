@@ -17,7 +17,7 @@
 
 <section class="card wide tone c-blue" data-anim="card" id="accounts">
   <h2>{{t $l "sftp.accounts"}}</h2>
-  {{if $v.Accounts}}<div class="table-wrap"><table class="dom">
+  {{if $v.Accounts}}<div class="table-wrap"><table class="dom" data-pager>
     <thead><tr><th>{{t $l "sftp.c.name"}}</th><th>{{t $l "sftp.c.dir"}}</th><th>{{t $l "sftp.c.login"}}</th><th><span class="sr-only">{{t $l "dom.col.act"}}</span></th></tr></thead>
     <tbody>{{range $v.Accounts}}{{$a := .}}
       <tr id="acc-{{$a.Name}}"><td><code>{{$a.Name}}</code><br><span class="muted small"><code>sftp://{{$a.Name}}@{{$d.Host}}:{{$v.Port}}</code></span></td>

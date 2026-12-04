@@ -71,3 +71,37 @@ func TestDockerStatus(t *testing.T) {
 		t.Errorf("docker 503 = %s, want bad", st)
 	}
 }
+
+// TestHostDetails reads files in the format of a real Ubuntu 24.04 KVM guest (/proc/cpuinfo, loadavg, meminfo of
+// a cloud VM, captured read-only) and Docker's /info fields.
+func TestHostDetails(t *testing.T) {
+	d := t.TempDir()
+	cpu := "processor\t: 0\nvendor_id\t: GenuineIntel\nmodel name\t: Intel(R) Xeon(R) Processor @ 2.30GHz\nflags\t\t: fpu vme de pse tsc msr hypervisor lahf_lm\n\nprocessor\t: 1\nmodel name\t: Intel(R) Xeon(R) Processor @ 2.30GHz\nflags\t\t: fpu hypervisor\n"
+	write(t, filepath.Join(d, "cpuinfo"), cpu)
+	write(t, filepath.Join(d, "loadavg"), "1.16 0.35 0.11 1/133 2434\n")
+	write(t, filepath.Join(d, "meminfo"), "MemTotal: 4000000 kB\nMemFree: 1000000 kB\nMemAvailable: 3000000 kB\nBuffers: 56992 kB\nCached: 869804 kB\nSwapTotal: 2097148 kB\nSwapFree: 1048574 kB\nSReclaimable: 78096 kB\n")
+	ds := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"ServerVersion":"29.9.3","Containers":9,"ContainersRunning":7,"ContainersPaused":0,"ContainersStopped":2,"Images":14,"OperatingSystem":"Ubuntu 24.04.3 LTS","KernelVersion":"6.8.0-88-generic","Architecture":"x86_64"}`)
+	}))
+	defer ds.Close()
+	s := Reader{ProcDir: d, DockerURL: ds.URL}.Read(context.Background())
+	if s.CPUModel != "Intel(R) Xeon(R) Processor @ 2.30GHz" || s.Virtual != "vm" || s.CPUs != 2 {
+		t.Errorf("cpu = %q %q %d", s.CPUModel, s.Virtual, s.CPUs)
+	}
+	if s.Load5 != 0.35 || s.Load15 != 0.11 || s.ProcsRunning != 1 || s.Procs != 133 {
+		t.Errorf("load = %v %v %d/%d", s.Load5, s.Load15, s.ProcsRunning, s.Procs)
+	}
+	if s.SwapTotalMB != 2047 || s.SwapUsed != 1023 || s.MemCacheMB != 981 {
+		t.Errorf("swap %d/%d cache %d", s.SwapUsed, s.SwapTotalMB, s.MemCacheMB)
+	}
+	if s.OS != "Ubuntu 24.04.3 LTS" || s.Kernel != "6.8.0-88-generic" || s.Arch != "x86_64" || s.Images != 14 || s.ContainersStopped != 2 {
+		t.Errorf("docker info = %+v", s)
+	}
+	if s.At.IsZero() {
+		t.Error("no read time")
+	}
+	write(t, filepath.Join(d, "cpuinfo"), "processor\t: 0\nmodel name\t: AMD EPYC\nflags\t\t: fpu sse\n")
+	if v := (Reader{ProcDir: d}).Read(context.Background()).Virtual; v != "metal" {
+		t.Errorf("no hypervisor flag = %q", v)
+	}
+}

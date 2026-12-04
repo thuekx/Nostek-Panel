@@ -129,6 +129,7 @@ func (s *Server) parseTemplates(assets fs.FS) error {
 				return int(a * 100 / b)
 			},
 			"f1":    func(f float64) string { return strconv.FormatFloat(f, 'f', 1, 64) },
+			"f2":    func(f float64) string { return strconv.FormatFloat(f, 'f', 2, 64) },
 			"mb":    mb,
 			"clock": clock,
 			"list3": func(a, b, c string) []string { return []string{a, b, c} },
@@ -206,6 +207,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /lang", s.setLang)
 	mux.HandleFunc("POST /theme", s.setTheme)
 	mux.HandleFunc("GET /{$}", s.need(true, s.dashboard))
+	mux.HandleFunc("GET /dash/disk", s.need(true, s.dashDisk)) // DASH-02
 	mux.HandleFunc("GET /audit", s.need(true, s.audit))
 	mux.HandleFunc("GET /audit/{id}", s.need(true, s.auditEntry))
 	mux.HandleFunc("GET /sites", s.need(true, s.sitesList))
@@ -589,6 +591,20 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, name string, p p
 	_, _ = buf.WriteTo(w)
 }
 
+// renderPart writes one named block of the dashboard template without the layout (DASH-02 live refresh and the
+// disk part loaded after the page).
+func (s *Server) renderPart(w http.ResponseWriter, r *http.Request, name string, data any) {
+	var buf bytes.Buffer
+	if err := s.tpl["dashboard"].ExecuteTemplate(&buf, name, page{Lang: s.lang(r), Data: data}); err != nil {
+		log.Printf("template %s: %v", name, err)
+		http.Error(w, "internal error", 500)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = buf.WriteTo(w)
+}
+
 func (s *Server) message(w http.ResponseWriter, r *http.Request, code int, key string) {
 	w.WriteHeader(code)
 	s.render(w, r, "message", page{Title: s.tr.T(s.lang(r), key+".title"), Data: key})
@@ -900,37 +916,6 @@ func (s *Server) setTheme(w http.ResponseWriter, r *http.Request) {
 
 // ---------- pages
 
-type dashData struct {
-	S        sysinfo.Snapshot
-	Backup   string
-	TZ       string
-	CodesLow bool
-	Usage    []usageRow // OPS-01 wave 2: the server's last 24 hours
-}
-
-func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
-	if u := userOf(r); u != nil && u.Role != ext.RoleAdmin { // EXT-01: the server view is for admins
-		http.Redirect(w, r, "/sites", http.StatusSeeOther)
-		return
-	}
-	snap := s.sys.Read(r.Context())
-	d := dashData{S: snap, TZ: s.loc().String()}
-	if !snap.BackupLast.IsZero() {
-		d.Backup = snap.BackupLast.In(s.loc()).Format("02 Jan 2006 15:04 MST")
-	}
-	if n, _ := s.st.RecoveryCodesLeft(userOf(r).ID); n < 3 {
-		d.CodesLow = true
-	}
-	if s.ag != nil {
-		ctx, cancel := s.agentCtx(r, 5*time.Second)
-		if u, err := s.ag.ServerUsage(ctx); err == nil {
-			d.Usage = s.usageRows(u, 1)
-		}
-		cancel()
-	}
-	s.render(w, r, "dashboard", page{Title: s.tr.T(s.lang(r), "nav.dashboard"), Active: "dashboard", Data: d})
-}
-
 type auditRow struct {
 	ID                            int64
 	At, Email, Action, Detail, IP string
@@ -938,7 +923,7 @@ type auditRow struct {
 
 func (s *Server) audit(w http.ResponseWriter, r *http.Request) {
 	u := userOf(r)
-	list, err := s.st.AuditList(u.OrgID, 200)
+	list, err := s.st.AuditList(u.OrgID, 1000)
 	if err != nil {
 		http.Error(w, "internal error", 500)
 		return
