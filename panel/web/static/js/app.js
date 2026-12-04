@@ -184,6 +184,12 @@
     function set(el, f, v) {
       var x = el.querySelector('[data-f="' + f + '"]');
       if (!x) return;
+      if (f.slice(-4) === "_pct" && x.tagName.toLowerCase() === "circle") { // DASH-02: the ring of a container
+        var to = Math.max(0, Math.min(100, v)), from = parseFloat(x.getAttribute("stroke-dasharray")) || 0, o = { v: from };
+        if (reduce || !window.anime) { x.setAttribute("stroke-dasharray", to + " 100"); return; }
+        window.anime.animate(o, { v: to, duration: 700, ease: "outExpo", onUpdate: function () { x.setAttribute("stroke-dasharray", o.v.toFixed(2) + " 100"); } });
+        return;
+      }
       if (f.slice(-4) === "_pct") {
         var w = Math.max(0, Math.min(100, v)) + "%";
         if (reduce || !window.anime) x.style.width = w; else window.anime.animate(x, { width: w, duration: 700, ease: "outExpo" });
@@ -543,6 +549,56 @@
     });
   }
 
+  // DASH-02: the SVG charts are drawn by the server; here they only grow in (gauges fill, donut parts sweep, lines
+  // draw), parts marked data-load are fetched after the page, and the part marked data-live is fetched again every
+  // few seconds while the page is visible. A failed refresh keeps the last data and says so on its time stamp.
+  function chartsIn(root, animate) {
+    var go = animate && !reduce && window.anime;
+    Array.prototype.slice.call(root.querySelectorAll("[data-bar]")).forEach(function (el) {
+      if (!go) el.style.width = Math.max(0, Math.min(100, parseInt(el.getAttribute("data-bar"), 10) || 0)) + "%";
+    });
+    if (!go) return;
+    Array.prototype.slice.call(root.querySelectorAll("[data-gauge],[data-seg]")).forEach(function (el, i) {
+      var v = parseFloat(el.getAttribute("data-gauge") || el.getAttribute("data-seg")) || 0, o = { v: 0 };
+      el.setAttribute("stroke-dasharray", "0 100");
+      window.anime.animate(o, { v: v, duration: 1200, delay: 200 + i * 60, ease: "outExpo",
+        onUpdate: function () { el.setAttribute("stroke-dasharray", o.v.toFixed(2) + " 100"); } });
+    });
+    Array.prototype.slice.call(root.querySelectorAll("[data-line]")).forEach(function (el) {
+      var o = { v: 100 };
+      el.setAttribute("stroke-dasharray", "100 100");
+      el.setAttribute("stroke-dashoffset", "100");
+      window.anime.animate(o, { v: 0, duration: 1400, delay: 250, ease: "outQuart",
+        onUpdate: function () { el.setAttribute("stroke-dashoffset", o.v.toFixed(2)); },
+        onComplete: function () { el.removeAttribute("stroke-dasharray"); el.removeAttribute("stroke-dashoffset"); } });
+    });
+  }
+  function dash() {
+    all("[data-load]").forEach(function (box) {
+      fetch(box.getAttribute("data-load"), { credentials: "same-origin", cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.text(); })
+        .then(function (html) { box.innerHTML = html; chartsIn(box, true); })
+        .catch(function () { box.removeAttribute("data-load"); });
+    });
+    var live = document.querySelector("[data-live]");
+    if (!live) { chartsIn(document, true); return; }
+    chartsIn(document, true);
+    var every = (parseInt(live.getAttribute("data-every"), 10) || 15) * 1000, fails = 0;
+    function poll() {
+      if (document.hidden) { setTimeout(poll, every); return; }
+      fetch(live.getAttribute("data-live"), { credentials: "same-origin", cache: "no-store" })
+        .then(function (r) { if (!r.ok || r.redirected) throw new Error(String(r.status)); return r.text(); })
+        .then(function (html) { fails = 0; live.innerHTML = html; chartsIn(live, false); })
+        .catch(function () {
+          fails++;
+          var at = live.querySelector("[data-live-at]");
+          if (at && !at.classList.contains("stale")) { at.classList.add("stale"); at.textContent += " · " + at.getAttribute("data-stale-text"); }
+        })
+        .then(function () { setTimeout(poll, fails > 3 ? every * 4 : every); });
+    }
+    setTimeout(poll, every);
+  }
+
   // UPD-01: the update card polls the run's status. While the panel restarts the answer fails for a while; the
   // card says so and keeps asking, then reloads once the run has ended.
   function updater() {
@@ -664,5 +720,5 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", function () { pagers(); logo(); entrances(); bars(); counters(); copy(); job(); stack(); confirms(); uploads(); editor(); menus(); busy(); go(); passkeys(); reveal(); updater(); toasts(); });
+  document.addEventListener("DOMContentLoaded", function () { pagers(); logo(); entrances(); bars(); counters(); dash(); copy(); job(); stack(); confirms(); uploads(); editor(); menus(); busy(); go(); passkeys(); reveal(); updater(); toasts(); });
 })();

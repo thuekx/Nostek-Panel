@@ -35,3 +35,13 @@ func (s *Server) serverUsage(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 200, v)
 }
+
+// traffic sums the visits of every website for the dashboard (DASH-02).
+func (s *Server) traffic(w http.ResponseWriter, r *http.Request) {
+	v, err := s.M.Traffic()
+	if err != nil {
+		s.fail(w, r, "", "", err)
+		return
+	}
+	writeJSON(w, 200, v)
+}

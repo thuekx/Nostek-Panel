@@ -279,6 +279,7 @@ func (m *Manager) WatchTick(ctx context.Context, now time.Time) {
 
 // WatchLoop runs the watchdog and the usage sampler at the start of every minute.
 func (m *Manager) WatchLoop(ctx context.Context) {
+	m.GeoTick(ctx, m.now()) // DASH-02 wave 2: the country database soon after a start
 	for {
 		now := m.now()
 		next := now.Truncate(time.Minute).Add(time.Minute)
@@ -290,6 +291,9 @@ func (m *Manager) WatchLoop(ctx context.Context) {
 		m.WatchTick(ctx, next)
 		if next.Minute()%usageEvery == 0 {
 			m.UsageTick(ctx, next)
+		}
+		if next.Minute() == 17 { // DASH-02 wave 2: this month's country database, in the background
+			m.GeoTick(ctx, next)
 		}
 	}
 }

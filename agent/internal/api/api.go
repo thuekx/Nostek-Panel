@@ -191,6 +191,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/sites/{id}/metrics", s.metrics)
 	mux.HandleFunc("GET /v1/sites/{id}/usage", s.siteUsage)
 	mux.HandleFunc("GET /v1/usage", s.serverUsage)
+	mux.HandleFunc("GET /v1/traffic", s.traffic) // DASH-02
 	mux.HandleFunc("GET /v1/watchdog", s.watchdog)
 	mux.HandleFunc("GET /v1/sites/{id}/cron", s.cron)
 	mux.HandleFunc("POST /v1/sites/{id}/cron", s.cronChange)
