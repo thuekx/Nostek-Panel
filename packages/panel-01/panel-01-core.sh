@@ -249,6 +249,13 @@ proxies() {
 write_core() {
   mkdir -p "$CORE"
   cp "$SRC_ROOT/$COMMIT/deploy/core/compose.yml" "$CORE/compose.yml"
+  # UPD-02: the "update in progress" responder: its config with the stack, its page in the data dir (status.json
+  # next to it is written by UPD-01; nothing else is served)
+  if [ -f "$SRC_ROOT/$COMMIT/deploy/core/maint/nginx.conf" ]; then
+    mkdir -p "$CORE/maint" "$NOSTEK/edge/maint"; chmod 755 "$CORE/maint" "$NOSTEK/edge/maint"
+    install -m 0644 "$SRC_ROOT/$COMMIT/deploy/core/maint/nginx.conf" "$CORE/maint/nginx.conf"
+    install -m 0644 "$SRC_ROOT/$COMMIT/deploy/core/maint/index.html" "$NOSTEK/edge/maint/index.html"
+  fi
   ( umask 077
     { echo "# written by $STEP $(now_wib)"
       echo "PANEL_DOMAIN=$DOMAIN"
@@ -272,14 +279,17 @@ write_core() {
   pass "core files in $CORE (.env 600, data dirs owned by the panel user)"
 }
 
+# maint_state: the update page (UPD-02) only exists in stacks of releases that ship it
+maint_state() { if grep -q '^  maint:$' "$CORE/compose.yml" 2>/dev/null; then svc_state maint; else echo "running healthy"; fi; }
+
 wait_healthy() {
-  local e p w f
+  local e p w f m
   for _ in $(seq 1 45); do
-    e="$(svc_state edge)"; p="$(svc_state panel)"; w="$(svc_state waf)"; f="$(svc_state sftp)"
-    [ "$e" = "running healthy" ] && [ "$p" = "running healthy" ] && [ "$w" = "running healthy" ] && [ "$f" = "running healthy" ] && { pass "edge, panel, waf and sftp healthy"; return 0; }
+    e="$(svc_state edge)"; p="$(svc_state panel)"; w="$(svc_state waf)"; f="$(svc_state sftp)"; m="$(maint_state)"
+    [ "$e" = "running healthy" ] && [ "$p" = "running healthy" ] && [ "$w" = "running healthy" ] && [ "$f" = "running healthy" ] && [ "$m" = "running healthy" ] && { pass "edge, panel, waf, sftp and update page healthy"; return 0; }
     sleep 2
   done
-  echo "FAIL not healthy: edge=$e panel=$p waf=$w sftp=$f"; return 1
+  echo "FAIL not healthy: edge=$e panel=$p waf=$w sftp=$f maint=$m"; return 1
 }
 
 rollback() {
@@ -318,9 +328,10 @@ update() {
   progress U1/3 "fetch source $COMMIT"; fetch_source || die "cannot fetch source $COMMIT (current version still running)"
   progress U2/3 "build panel image"; build_image || die "image build failed (current version still running)"
   progress U3/3 "swap to $REL"
-  dc down --remove-orphans >/dev/null 2>&1
+  # UPD-02: the running stack stays up while preflight runs and compose recreates only what changed (panel, waf,
+  # sftp); the edge keeps serving the websites, and the update page answers the panel's domain meanwhile
   preflight
-  if [ "$FAILS" != 0 ]; then dc up -d >/dev/null 2>&1; die "preflight failed ($FAILS); current version started again"; fi
+  [ "$FAILS" = 0 ] || die "preflight failed ($FAILS); current version still running"
   start_core
 }
 

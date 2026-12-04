@@ -2061,5 +2061,8 @@
   "pg.page": "Halaman {n}",
   "pg.per": "{n} per halaman",
   "pg.size": "Baris per halaman",
-  "pg.nav": "Halaman daftar"
+  "pg.nav": "Halaman daftar",
+  "pw.show": "Tampilkan",
+  "pw.hide": "Sembunyikan",
+  "upd.reload": "Muat ulang halaman"
 }

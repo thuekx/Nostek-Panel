@@ -635,3 +635,9 @@ pre.notes{white-space:pre-wrap;word-break:break-word;font:13px/1.55 ui-monospace
 .pager-none{margin:10px 0 0}
 @media (max-width:520px){.pager-bar .pager-q{max-width:none}.pager-count{margin-left:0;width:100%}.pager-foot{justify-content:center}}
 .pager-bar{scroll-margin-top:96px}
+/* SHOW-PW-1: eye button inside password and secret fields */
+.pw-wrap{position:relative;display:block;width:100%}
+.pw-wrap input{padding-right:46px}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer;padding:0;box-shadow:none}
+.pw-eye:hover,.pw-eye[aria-pressed="true"]{color:var(--ink);background:var(--hover)}
+.pw-eye:focus-visible{outline:2px solid var(--teal-l);outline-offset:1px}

@@ -17,7 +17,9 @@ together; websites keep running.
    save it in your password manager). The backup lands under Settings → Server backup like any other.
 4. Type your account password and press **Update now**.
 5. The page shows the steps as they run. Near the end the panel restarts for a moment; the page keeps asking and
-   shows the result by itself.
+   shows the result by itself. If it stays silent for long, a **Reload the page** button appears.
+6. From v1.67.0 on, anyone who opens the panel while it restarts sees the page **The panel is being updated** with
+   the release and the current step, instead of a browser error; it opens the panel again by itself once it is ready.
 
 ## When something fails
 Every step is checked. If the new agent or panel does not start, or a check (VERIFY) fails afterwards, the

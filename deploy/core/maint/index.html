@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Nostek Panel</title>
+<!-- UPD-02: shown by the edge while the panel has no route (being updated or starting). Reads the update's status
+     every 3 s and opens the page again by itself once the panel answers. No data beyond status.json. -->
+<style>
+:root{--bg:#070E22;--card:rgba(18,30,62,.78);--line:rgba(148,170,210,.16);--ink:#E8F0FF;--muted:#94A6C8;--acc:#2EE6C5;--warn:#F5B84A;--bad:#FF6B7A;color-scheme:dark}
+@media (prefers-color-scheme: light){:root{--bg:#F3F7FC;--card:#FFFFFF;--line:rgba(11,26,51,.12);--ink:#0B1A33;--muted:#55678A;--acc:#08857A;--warn:#A86A12;--bad:#B42335;color-scheme:light}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 24px;box-shadow:0 20px 50px -20px rgba(0,0,0,.45)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px;margin-bottom:18px}
+.mark{width:30px;height:30px;border-radius:8px;background:var(--acc);color:var(--bg);display:grid;place-items:center;font-weight:800}
+h1{font-size:1.35rem;margin:0 0 6px}
+p{margin:0 0 10px;color:var(--muted)}
+.ver{color:var(--ink);font-weight:600}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:18px 0 8px}
+.bar i{display:block;height:100%;width:8%;background:var(--acc);border-radius:99px;transition:width .6s ease}
+.bar.busy i{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+@media (prefers-reduced-motion: reduce){.bar.busy i{animation:none}.bar i{transition:none}}
+.step{color:var(--ink);font-weight:600}
+.small{font-size:.875rem}
+.warn{color:var(--warn)}
+.bad{color:var(--bad)}
+a{color:var(--acc)}
+button{margin-top:14px;font:inherit;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}
+</style>
+</head>
+<body>
+<main role="status" aria-live="polite">
+  <div class="brand"><span class="mark" aria-hidden="true">N</span><span>Nostek Panel</span></div>
+  <h1 id="t">Panel sedang diperbarui</h1>
+  <p id="v" class="ver" hidden></p>
+  <p id="d">Website tetap berjalan. Halaman ini terbuka lagi dengan sendirinya begitu panel siap.</p>
+  <div class="bar busy" id="bar" aria-hidden="true"><i id="fill"></i></div>
+  <p class="small"><span id="s" class="step"></span> <span id="w"></span></p>
+  <button type="button" id="r">Muat ulang</button>
+</main>
+<script>
+(function () {
+  "use strict";
+  var id = /^id\b/i.test(navigator.language || "") || /^id\b/i.test((navigator.languages || [])[0] || "");
+  var T = id ? {
+    lang: "id", t: "Panel sedang diperbarui", t0: "Panel sedang dimulai",
+    d: "Website tetap berjalan. Halaman ini terbuka lagi dengan sendirinya begitu panel siap.",
+    d0: "Panel sedang dimulai atau sementara tidak tersedia. Website tetap berjalan. Halaman ini terbuka lagi dengan sendirinya.",
+    v: "Dari {from} ke {to}", since: "mulai {t}", r: "Muat ulang",
+    back: "Pembaruan selesai dikembalikan: {from} berjalan lagi.", fail: "Pembaruan gagal. Buka panel lagi lalu lihat Pengaturan → Pembaruan.",
+    steps: { "1/4": "Langkah 1 dari 4: mengambil rilis", "2/4": "Langkah 2 dari 4: memperbarui agen", "3/4": "Langkah 3 dari 4: memperbarui panel", "4/4": "Langkah 4 dari 4: memeriksa hasil",
+             "R1/3": "Mengembalikan versi sebelumnya (1 dari 3)", "R2/3": "Mengembalikan versi sebelumnya (2 dari 3)", "R3/3": "Mengembalikan versi sebelumnya (3 dari 3)" },
+    done: "Selesai, membuka panel…"
+  } : {
+    lang: "en", t: "The panel is being updated", t0: "The panel is starting",
+    d: "Websites keep running. This page opens the panel again by itself once it is ready.",
+    d0: "The panel is starting or temporarily unavailable. Websites keep running. This page opens the panel again by itself.",
+    v: "From {from} to {to}", since: "started {t}", r: "Reload",
+    back: "The update was rolled back: {from} is running again.", fail: "The update failed. Open the panel again and see Settings → Update.",
+    steps: { "1/4": "Step 1 of 4: fetching the release", "2/4": "Step 2 of 4: updating the agent", "3/4": "Step 3 of 4: updating the panel", "4/4": "Step 4 of 4: checking the result",
+             "R1/3": "Putting the previous release back (1 of 3)", "R2/3": "Putting the previous release back (2 of 3)", "R3/3": "Putting the previous release back (3 of 3)" },
+    done: "Done, opening the panel…"
+  };
+  var W = { "1/4": 15, "2/4": 40, "3/4": 70, "4/4": 90, "R1/3": 30, "R2/3": 60, "R3/3": 90 };
+  function $(x) { return document.getElementById(x); }
+  function fill(s, o) { return s.replace(/\{(\w+)\}/g, function (_, k) { return o[k] == null ? "" : String(o[k]); }); }
+  function clean(s) { return typeof s === "string" ? s.replace(/[^A-Za-z0-9._\/ :+-]/g, "").slice(0, 40) : ""; }
+  document.documentElement.lang = T.lang;
+  $("r").textContent = T.r;
+  $("r").addEventListener("click", function () { location.reload(); });
+  function when(sec, zone) {
+    try {
+      return new Intl.DateTimeFormat(T.lang === "id" ? "id-ID" : "en-GB", { timeZone: zone || "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short" }).format(new Date(sec * 1000));
+    } catch (e) { return new Date(sec * 1000).toISOString().replace("T", " ").slice(0, 19) + " UTC"; }
+  }
+  function show(st) {
+    var busy = st && st.phase === "RUNNING";
+    $("t").textContent = busy ? T.t : T.t0;
+    $("d").textContent = busy ? T.d : T.d0;
+    $("d").className = "";
+    var from = clean(st && st.from), to = clean(st && st.to), step = clean(st && st.step);
+    if (busy && from && to) { $("v").textContent = fill(T.v, { from: from, to: to }); $("v").hidden = false; } else { $("v").hidden = true; }
+    $("s").textContent = busy && T.steps[step] ? T.steps[step] : "";
+    $("w").textContent = busy && typeof st.started === "number" ? "· " + fill(T.since, { t: when(st.started, clean(st.zone)) }) : "";
+    $("fill").style.width = (busy && W[step] ? W[step] : 8) + "%";
+    if (st && st.phase === "ROLLED_BACK") { $("d").textContent = fill(T.back, { from: from }); $("d").className = "warn"; }
+    if (st && st.phase === "FAILED") { $("d").textContent = T.fail; $("d").className = "bad"; }
+  }
+  function panelBack() {
+    // the panel is back when this address no longer answers from this page's responder
+    return fetch(location.href, { method: "GET", cache: "no-store", credentials: "same-origin", redirect: "manual" })
+      .then(function (r) { return !r.headers.get("X-Nostek-Maint"); }, function () { return false; });
+  }
+  function tick() {
+    panelBack().then(function (back) {
+      if (back) { $("s").textContent = T.done; $("fill").style.width = "100%"; setTimeout(function () { location.reload(); }, 800); return; }
+      fetch("/.nostek-maint/status.json", { cache: "no-store", credentials: "omit" })
+        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+        .then(function (st) { show(st); }, function () { show(null); })
+        .then(function () { setTimeout(tick, 3000); });
+    });
+  }
+  show(null);
+  setTimeout(tick, 1500);
+})();
+</script>
+</body>
+</html>

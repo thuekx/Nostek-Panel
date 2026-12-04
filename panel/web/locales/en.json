@@ -2061,5 +2061,8 @@
   "pg.page": "Page {n}",
   "pg.per": "{n} per page",
   "pg.size": "Rows per page",
-  "pg.nav": "Pages of the list"
+  "pg.nav": "Pages of the list",
+  "pw.show": "Show",
+  "pw.hide": "Hide",
+  "upd.reload": "Reload the page"
 }
