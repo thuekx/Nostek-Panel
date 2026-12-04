@@ -47,7 +47,7 @@
     <input type="file" name="zip" accept=".zip,application/zip" required>
     <button class="primary" type="submit" data-busy="{{t $l "rel.busy"}}"{{if ne $s.Phase "ready"}} disabled{{end}}>{{t $l "rel.go"}}</button></form>
   {{if .Err}}<p class="banner warn">{{.Err}}</p>{{else if .Rows}}
-  <div class="table-wrap"><table class="deploy-table">
+  <div class="table-wrap"><table class="deploy-table" data-pager>
     <thead><tr><th>{{t $l "deploy.col.release"}}</th><th>{{t $l "rel.col.when"}}</th><th>{{t $l "rel.col.file"}}</th><th>{{t $l "deploy.col.result"}}</th><th></th></tr></thead>
     <tbody>{{range .Rows}}
     <tr><td class="nowrap">#{{.Release}}</td><td class="nowrap">{{.When}}</td>
@@ -73,7 +73,7 @@
   </dl>
   <p class="muted">{{t $l "deploy.help"}}</p>
   {{if .Data.NoHist}}<p class="banner warn">{{.Data.NoHist}}</p>{{else if .Data.Deploys}}
-  <div class="table-wrap"><table class="deploy-table">
+  <div class="table-wrap"><table class="deploy-table" data-pager>
     <thead><tr><th>{{t $l "deploy.col.release"}}</th><th>{{t $l "deploy.col.when"}}</th><th>{{t $l "deploy.col.commit"}}</th><th>{{t $l "deploy.col.result"}}</th><th></th></tr></thead>
     <tbody>{{range .Data.Deploys}}
     <tr><td class="nowrap">#{{.Release}}</td><td class="nowrap">{{.When}}{{if .Took}}<div class="muted">{{.Took}}</div>{{end}}</td>
@@ -97,7 +97,7 @@
     <button class="{{if .On}}secondary{{else}}primary{{end}}" name="action" value="webhook-on" type="submit">{{if .On}}{{t $l "hook.renew"}}{{else}}{{t $l "hook.enable"}}{{end}}</button>
     {{if .On}}<button class="ghost" name="action" value="webhook-off" type="submit">{{t $l "hook.disable"}}</button>{{end}}
   </form>
-  {{if .Rows}}<h3>{{t $l "hook.deliveries"}}</h3><div class="table-wrap"><table><tbody>{{range .Rows}}
+  {{if .Rows}}<h3>{{t $l "hook.deliveries"}}</h3><div class="table-wrap"><table data-pager><tbody>{{range .Rows}}
     <tr><td class="nowrap">{{.When}}</td><td><code>{{.Event}}</code></td><td class="nowrap"><span class="pill {{if eq .Result "deploy"}}s-ok{{else if eq .Result "queued"}}s-warn{{else}}s-unknown{{end}}">{{t $l (printf "hook.res.%s" .Result)}}</span></td>
       <td>{{if .Short}}<code>{{.Short}}</code> {{end}}<span class="muted">{{.Detail}}</span>{{if .Job}} <a href="/sites/job/{{.Job}}">{{t $l "hook.job"}}</a>{{end}}</td></tr>{{end}}
   </tbody></table></div>{{end}}
@@ -105,7 +105,7 @@
 <section class="card wide tone c-violet" data-anim="card" id="env">
   <h2>{{t $l "env.title"}}</h2>
   <p class="muted">{{t $l "env.help"}}</p>
-  {{if .Data.Env}}<div class="table-wrap"><table><tbody>{{range .Data.Env}}
+  {{if .Data.Env}}<div class="table-wrap"><table data-pager><tbody>{{range .Data.Env}}
     <tr><td><code>{{.}}</code></td><td class="muted">••••••</td><td><form method="post" action="/sites/{{$s.ID}}#env" class="form row"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="name" value="{{.}}"><button class="ghost" name="action" value="env-delete" type="submit">{{t $l "env.delete"}}</button></form></td></tr>{{end}}
   </tbody></table></div>{{else}}<p class="muted">{{t $l "env.none"}}</p>{{end}}
   <form method="post" action="/sites/{{$s.ID}}#env" class="form env-form">

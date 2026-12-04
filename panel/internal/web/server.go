@@ -923,7 +923,7 @@ type auditRow struct {
 
 func (s *Server) audit(w http.ResponseWriter, r *http.Request) {
 	u := userOf(r)
-	list, err := s.st.AuditList(u.OrgID, 200)
+	list, err := s.st.AuditList(u.OrgID, 1000)
 	if err != nil {
 		http.Error(w, "internal error", 500)
 		return

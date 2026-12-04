@@ -138,7 +138,7 @@
   <h2>{{t $l "sbk.list"}}</h2>
   {{if $d.Err}}<p class="banner warn">{{t $l "sbk.err"}}</p><details class="tech"><summary>{{t $l "bak.details"}}</summary><pre class="logs">{{$d.Err}}</pre></details>
   {{else if not $d.Rows}}<p class="muted">{{t $l "sbk.none"}}</p>
-  {{else}}<div class="table-wrap"><table class="bak-table"><thead><tr><th>{{t $l "bak.when"}}</th><th class="num">{{t $l "bak.size"}}</th><th></th></tr></thead><tbody>
+  {{else}}<div class="table-wrap"><table class="bak-table" data-pager><thead><tr><th>{{t $l "bak.when"}}</th><th class="num">{{t $l "bak.size"}}</th><th></th></tr></thead><tbody>
   {{range $d.Rows}}<tr>
     <td><b>{{.When}}</b><div class="muted"><code>{{.Name}}</code></div></td>
     <td class="num">{{.Human}}</td>

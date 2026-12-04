@@ -2051,5 +2051,15 @@
   "act.banner": "Anda bertindak sebagai %s (admin %s). Semua yang Anda lakukan tercatat di log audit dengan nama Anda juga.",
   "act.return": "Kembali ke akun saya",
   "act.blocked.title": "Tidak bisa saat bertindak sebagai user ini",
-  "act.blocked.lead": "Password, passkey dan login dua langkah user hanya bisa diubah oleh user itu sendiri."
+  "act.blocked.lead": "Password, passkey dan login dua langkah user hanya bisa diubah oleh user itu sendiri.",
+  "pg.search": "Cari di daftar ini",
+  "pg.of": "{a}–{b} dari {n}",
+  "pg.total": "total {n}",
+  "pg.none": "Tidak ada yang cocok dengan pencarian di daftar ini.",
+  "pg.prev": "Halaman sebelumnya",
+  "pg.next": "Halaman berikutnya",
+  "pg.page": "Halaman {n}",
+  "pg.per": "{n} per halaman",
+  "pg.size": "Baris per halaman",
+  "pg.nav": "Halaman daftar"
 }

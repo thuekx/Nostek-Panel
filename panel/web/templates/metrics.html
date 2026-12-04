@@ -56,16 +56,16 @@
 <section class="grid pair">
 <article class="card" data-anim="card" id="pages">
   <h2>{{t $l "met.pages"}}</h2>
-  {{if $v.Pages}}<div class="table-wrap"><table><tbody>{{range $v.Pages}}<tr><td><code>{{.Key}}</code></td><td class="nowrap">{{.N}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="muted">{{t $l "met.none"}}</p>{{end}}
+  {{if $v.Pages}}<div class="table-wrap"><table data-pager><tbody>{{range $v.Pages}}<tr><td><code>{{.Key}}</code></td><td class="nowrap">{{.N}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="muted">{{t $l "met.none"}}</p>{{end}}
 </article>
 <article class="card" data-anim="card" id="refs">
   <h2>{{t $l "met.refs"}}</h2>
-  {{if $v.Refs}}<div class="table-wrap"><table><tbody>{{range $v.Refs}}<tr><td>{{.Key}}</td><td class="nowrap">{{.N}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="muted">{{t $l "met.none"}}</p>{{end}}
+  {{if $v.Refs}}<div class="table-wrap"><table data-pager><tbody>{{range $v.Refs}}<tr><td>{{.Key}}</td><td class="nowrap">{{.N}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="muted">{{t $l "met.none"}}</p>{{end}}
 </article>
 </section>
 <section class="card wide" data-anim="card" id="errors">
   <h2>{{t $l "met.errlist"}}</h2>
-  {{if $v.Errors}}<div class="table-wrap"><table><tbody>{{range $v.Errors}}<tr><td><code>{{.Key}}</code></td><td class="nowrap">{{.N}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="muted">{{t $l "met.none"}}</p>{{end}}
+  {{if $v.Errors}}<div class="table-wrap"><table data-pager><tbody>{{range $v.Errors}}<tr><td><code>{{.Key}}</code></td><td class="nowrap">{{.N}}</td></tr>{{end}}</tbody></table></div>{{else}}<p class="muted">{{t $l "met.none"}}</p>{{end}}
 </section>
 <section class="card wide" data-anim="card" id="raw">
   <div class="deploy-head"><h2>{{t $l "met.raw"}}</h2>{{if $v.Raw}}<a class="ghost btn" href="/metrics/{{$s.ID}}/raw" download>{{t $l "met.raw.download"}}</a>{{end}}</div>

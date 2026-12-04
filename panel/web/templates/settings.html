@@ -102,7 +102,7 @@
 </section>
 <section class="card wide" data-anim="card" id="alert-sent">
   <h2>{{t $l "alert.sent"}}</h2>
-  {{if $a.Sent}}<div class="table-wrap"><table><thead><tr><th>{{t $l "login.hist.at"}}</th><th>{{t $l "alert.sent.kind"}}</th><th>{{t $l "alert.sent.text"}}</th><th>{{t $l "alert.sent.result"}}</th></tr></thead><tbody>{{range $a.Sent}}
+  {{if $a.Sent}}<div class="table-wrap"><table data-pager><thead><tr><th>{{t $l "login.hist.at"}}</th><th>{{t $l "alert.sent.kind"}}</th><th>{{t $l "alert.sent.text"}}</th><th>{{t $l "alert.sent.result"}}</th></tr></thead><tbody>{{range $a.Sent}}
     <tr><td class="nowrap">{{.At}}</td><td>{{t $l (printf "alert.kind.%s" .Kind)}}</td><td>{{.Text}}</td><td class="small">{{.Sent}}</td></tr>{{end}}
   </tbody></table></div>{{else}}<p class="muted">{{t $l "met.none"}}</p>{{end}}
 </section>
