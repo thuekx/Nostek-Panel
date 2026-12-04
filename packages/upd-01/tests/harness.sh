@@ -38,7 +38,7 @@ new_env() {
   T="$(mktemp -d "$TMP_ALL/t.XXXX")"
   export UPD01_TEST_ROOT="$T/root" UPD01_TEST_REPO="file://$REPO" FAKE="$T/fake" UPD01_TEST_DOCKER="$T/docker"
   local r="$UPD01_TEST_ROOT"
-  mkdir -p "$FAKE" "$r/var/lib/nostek/site-01" "$r/var/lib/nostek/panel-01" "$r/srv/nostek/panel" "$r/srv/nostek/core"
+  mkdir -p "$FAKE" "$r/var/lib/nostek/site-01" "$r/var/lib/nostek/panel-01" "$r/srv/nostek/panel" "$r/srv/nostek/core" "$r/srv/nostek/edge/maint"
   printf '#!/bin/sh\necho "docker $*" >> "%s/pkg.log"\n' "$FAKE" > "$UPD01_TEST_DOCKER"; chmod +x "$UPD01_TEST_DOCKER"
   printf 'phase=APPLIED\ncommit=%s\nrelease=v1.37.0\n' "$C137" > "$r/var/lib/nostek/site-01/state"
   cp "$r/var/lib/nostek/site-01/state" "$r/var/lib/nostek/panel-01/state"
@@ -79,6 +79,8 @@ ok "database copy moved in and removed at the end" '[ ! -f "$UPD01_TEST_ROOT/srv
 ok "progress for the panel" 'grep -q "^PROGRESS 2/4 agent v1.38.0" "$UPD01_TEST_ROOT/var/lib/nostek/upd-01/progress" && grep -q "^  RESULT SITE-01 APPLY PASS" "$UPD01_TEST_ROOT/var/lib/nostek/upd-01/progress"'
 ok "log is private" '[ "$(stat -c %a "$UPD01_TEST_ROOT/var/log/nostek-update.log")" = 600 ] && [ "$(stat -c %a "$UPD01_TEST_ROOT/var/lib/nostek/upd-01")" = 700 ]'
 run STATUS; ok "status shows the result" '[ $RC = 0 ] && has "phase=DONE" && has "PROGRESS 4/4 verify"'
+MJ="$UPD01_TEST_ROOT/srv/nostek/edge/maint/status.json"
+ok "UPD-02: the update page's status file holds the result and only its six fields" '[ "$(stat -c %a "$MJ")" = 644 ] && python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert sorted(d)==sorted([\"phase\",\"from\",\"to\",\"step\",\"started\",\"zone\"]); assert d[\"phase\"]==\"DONE\" and d[\"from\"]==\"v1.37.0\" and d[\"to\"]==\"v1.38.0\" and d[\"step\"]==\"4/4\" and d[\"started\"]>0" "$MJ"'
 
 # ---------- failures and roll-back ----------
 new_env; touch "$FAKE/break_SITE-01_APPLY_v1.38.0"; eval "run RUN \"\${A[@]}\" --tag v1.38.0 --commit \"$C138\" ${DB[*]}"

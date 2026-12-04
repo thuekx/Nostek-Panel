@@ -69,9 +69,10 @@ after AUTH-02
 ├── EXT-02 trash for programs built on the panel (extension point) ● LIVE v1.61.0 (with v1.62.0 2026-12-04 01:49 WIB)
 ├── DLG-02 fix: confirmation window centred from the first click (Firefox) ● LIVE v1.61.1 (with v1.62.0 2026-12-04 01:49 WIB)
 ├── PIMG-01 run a panel image built elsewhere (install option) ● LIVE v1.62.0 (with v1.62.0 2026-12-04 01:49 WIB)
-├── PAGE-01 search and pages for long lists ✓ BUILT v1.63.0 2026-12-04
-├── DASH-02 dashboard with modern charts (gauges, donuts, lines, fetch card, visitors by country, live) ✓ BUILT v1.64.0 2026-12-04
-├── EXT-03 server machine id for programs built on the panel (extension point) ✓ BUILT v1.65.0 2026-12-04
-├── REN-01 repository renamed to Nostek-Panel (update checks, scripts, links, Go modules) ✓ BUILT v1.66.0 2026-12-04
-└── UPD-02 "update in progress" page instead of a certificate error ○ NEXT
+├── PAGE-01 search and pages for long lists ● LIVE v1.63.0 (with v1.66.0 2026-12-04 17:04 WIB)
+├── DASH-02 dashboard with modern charts (gauges, donuts, lines, fetch card, visitors by country, live) ● LIVE v1.64.0 (with v1.66.0 2026-12-04 17:04 WIB)
+├── EXT-03 server machine id for programs built on the panel (extension point) ● LIVE v1.65.0 (with v1.66.0 2026-12-04 17:04 WIB)
+├── REN-01 repository renamed to Nostek-Panel (update checks, scripts, links, Go modules) ● LIVE v1.66.0 (with v1.66.0 2026-12-04 17:04 WIB)
+├── UPD-02 "update in progress" page instead of a certificate error; updates keep the edge up ✓ BUILT v1.67.0 2026-12-04
+└── SHOW-PW-1 eye button on password and secret fields ✓ BUILT v1.67.0 2026-12-04
 ```

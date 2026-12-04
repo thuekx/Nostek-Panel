@@ -169,6 +169,37 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks: [nostek-ctl]
 
+  # UPD-02: answers the panel's domain while the panel has no route (being created again during Settings -> Update,
+  # or stopped): the same certificate as the panel (same resolver, lowest priority) and an "update in progress" page
+  # with the step from <data>/edge/maint/status.json (written by UPD-01). Never recreated by a panel update, so it is
+  # there before the panel goes away. The image is the catalogue's pinned nginx (already on the server).
+  maint:
+    <<: *hardening
+    image: nginx:1.30-alpine@sha256:583b7f2fce1cdb8da5ad5c39ebd3c33b98b87d493190e548bdee1fa8c619c311
+    user: "101:101"
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    entrypoint: ["nginx", "-g", "daemon off;", "-c", "/etc/nostek-maint/nginx.conf"]
+    volumes:
+      - ./maint/nginx.conf:/etc/nostek-maint/nginx.conf:ro
+      - ${NOSTEK_DATA:-/srv/nostek}/edge/maint:/srv/maint:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/maint-healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: nostek-panel
+      traefik.http.routers.panel-maint.rule: Host(`${PANEL_DOMAIN:?PANEL_DOMAIN is required}`)
+      traefik.http.routers.panel-maint.priority: "1"
+      traefik.http.routers.panel-maint.entrypoints: websecure
+      traefik.http.routers.panel-maint.tls.certresolver: le
+      traefik.http.services.panel-maint.loadbalancer.server.port: "8080"
+    networks: [nostek-panel]
+
   panel:
     <<: *hardening
     image: ${PANEL_IMAGE:?PANEL_IMAGE is required}

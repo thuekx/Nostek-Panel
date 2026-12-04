@@ -605,12 +605,21 @@
     var card = document.querySelector("[data-update]");
     if (!card || !card.getAttribute("data-busy-run")) return;
     var url = card.getAttribute("data-update"), lines = card.querySelector("[data-upd-lines]"), note = card.querySelector("[data-upd-note]");
-    var fails = 0;
+    var fails = 0, since = 0;
+    // UPD-02: an answer that is not this page's JSON (the panel came back and sends to sign in, or the edge's
+    // update page) also means the run moved on: after the panel is back the page is opened again; a long silence
+    // offers a reload button instead of spinning forever
     function poll() {
       fetch(url, { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } })
-        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+        .then(function (r) {
+          if (r.redirected || r.url.indexOf(url) < 0) { location.reload(); return null; }
+          if (r.headers.get("X-Nostek-Maint")) throw new Error("update page");
+          if (!r.ok || (r.headers.get("Content-Type") || "").indexOf("application/json") < 0) throw new Error(String(r.status));
+          return r.json();
+        })
         .then(function (d) {
-          fails = 0;
+          if (!d) return;
+          fails = 0; since = 0;
           if (note) note.textContent = "";
           if (lines && d.lines) { lines.textContent = d.lines.join("\n") + "\n"; lines.scrollTop = lines.scrollHeight; }
           if (!d.busy) { location.reload(); return; }
@@ -618,11 +627,46 @@
         })
         .catch(function () {
           fails++;
-          if (note) note.textContent = card.getAttribute("data-restarting");
+          if (!since) since = Date.now();
+          if (note) {
+            note.textContent = card.getAttribute("data-restarting");
+            if (Date.now() - since > 90000 && !note.querySelector("button")) {
+              var b = document.createElement("button");
+              b.type = "button"; b.className = "ghost btn small"; b.textContent = card.getAttribute("data-reload") || "Reload";
+              b.addEventListener("click", function () { location.reload(); });
+              note.appendChild(document.createTextNode(" ")); note.appendChild(b);
+            }
+          }
           setTimeout(poll, Math.min(10000, 3000 + fails * 1000));
         });
     }
     setTimeout(poll, 2000);
+  }
+
+  // SHOW-PW-1: every password or secret field (licence keys, tokens) gets an eye button to show what was typed and
+  // hide it again, so a typo is seen before saving. Fields marked data-no-eye are left alone. The field goes back to
+  // hidden when its form is sent, so the browser never keeps it as plain text.
+  function eyes() {
+    var body = document.body, show = body.getAttribute("data-pwshow") || "Show", hide = body.getAttribute("data-pwhide") || "Hide";
+    var open = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var shut = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.9 9.9 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2"/><path d="M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+    all('input[type="password"]:not([data-no-eye])').forEach(function (inp) {
+      if (inp.parentNode && inp.parentNode.classList && inp.parentNode.classList.contains("pw-wrap")) return;
+      var wrap = document.createElement("span"); wrap.className = "pw-wrap";
+      inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "pw-eye";
+      function set(visible) {
+        inp.type = visible ? "text" : "password";
+        b.innerHTML = visible ? shut : open;
+        b.setAttribute("aria-label", visible ? hide : show); b.title = visible ? hide : show;
+        b.setAttribute("aria-pressed", visible ? "true" : "false");
+      }
+      b.addEventListener("click", function () { var pos = inp.selectionStart; set(inp.type === "password"); inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} });
+      if (inp.form) inp.form.addEventListener("submit", function () { set(false); });
+      set(false);
+      wrap.appendChild(b);
+    });
   }
 
   // PAGE-01: a long list (table rows, list items, or children marked data-pager-item) inside an element with
@@ -720,5 +764,5 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", function () { pagers(); logo(); entrances(); bars(); counters(); dash(); copy(); job(); stack(); confirms(); uploads(); editor(); menus(); busy(); go(); passkeys(); reveal(); updater(); toasts(); });
+  document.addEventListener("DOMContentLoaded", function () { pagers(); logo(); entrances(); bars(); counters(); dash(); copy(); job(); stack(); confirms(); uploads(); editor(); menus(); busy(); go(); passkeys(); reveal(); eyes(); updater(); toasts(); });
 })();

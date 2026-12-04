@@ -134,7 +134,7 @@ jobs:
     needs: select
     if: needs.select.outputs.panel01 == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45  # harness (~4 min) + 9 mutants (~3.4 min each) since UPD-02
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
