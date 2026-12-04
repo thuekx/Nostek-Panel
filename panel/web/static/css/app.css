@@ -641,3 +641,11 @@ pre.notes{white-space:pre-wrap;word-break:break-word;font:13px/1.55 ui-monospace
 .pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer;padding:0;box-shadow:none}
 .pw-eye:hover,.pw-eye[aria-pressed="true"]{color:var(--ink);background:var(--hover)}
 .pw-eye:focus-visible{outline:2px solid var(--teal-l);outline-offset:1px}
+/* FORM-ROW-1: a row with a labelled field lines its buttons and check boxes up with the field, not with the label
+   text above it, and the field takes the free width (secret and key fields at least 360px) */
+.row:has(> label:not(.check)){align-items:flex-end}
+.row:has(> label:not(.check)) > label:not(.check){flex:1 1 220px;min-width:0}
+.row:has(> label:not(.check)) > label:not(.check):has(input[type="password"]),.row:has(> label:not(.check)) > label.wide:not(.check){flex:2 1 360px}
+.row:has(> label:not(.check)) > button,.row:has(> label:not(.check)) > .btn{min-height:46px}
+.row:has(> label:not(.check)) > label.check{min-height:46px}
+.row:has(> label:not(.check)) > label:not(.check):has(> select){flex:0 1 260px}

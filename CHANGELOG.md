@@ -3,6 +3,13 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.68.1] — 2026-12-04
+
+### Fixed
+- **Buttons next to a field line up with it** (FORM-ROW-1): in forms where a labelled field and its button sit on one
+  line (new folder or file, install a plugin or theme, scan schedule, and the licence key of programs built on the
+  panel), the button and check boxes were higher than the field. They now line up with the field, the field takes
+  the free width, and password and key fields are at least 360 px wide so a long key fits.
 ## [1.68.0] — 2026-12-04
 
 ### Added
