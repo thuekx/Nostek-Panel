@@ -75,5 +75,6 @@ after AUTH-02
 ├── REN-01 repository renamed to Nostek-Panel (update checks, scripts, links, Go modules) ● LIVE v1.66.0 (with v1.66.0 2026-12-04 17:04 WIB)
 ├── UPD-02 "update in progress" page instead of a certificate error; updates keep the edge up ✓ BUILT v1.67.0 2026-12-04
 ├── SHOW-PW-1 eye button on password and secret fields ✓ BUILT v1.67.0 2026-12-04
+├── HELP-03 guide export (nostek-help/1) with a "Guide only" API key ✓ BUILT v1.68.0 2026-12-04
 └── FORM-ROW-1 buttons line up with their field, wide key fields ✓ BUILT v1.68.1 2026-12-04
 ```

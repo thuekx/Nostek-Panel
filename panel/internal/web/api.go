@@ -269,12 +269,16 @@ func (s *Server) apiKeyFromForm(r *http.Request, u *store.User) (store.APIKey, e
 	if k.Name == "" || len(k.Name) > apiMaxNameLen || strings.ContainsAny(k.Name, "<>\"'`\\\r\n\t") {
 		return k, errors.New(s.tr.T(l, "api.err.name", apiMaxNameLen))
 	}
-	for _, x := range APIRights {
-		if f.Get("right_"+x) == "on" {
-			k.Rights = append(k.Rights, x)
+	if f.Get("kind") == "guide" { // HELP-03: reads the guide export and nothing else
+		k.Rights = []string{"help"}
+	} else {
+		for _, x := range APIRights {
+			if f.Get("right_"+x) == "on" {
+				k.Rights = append(k.Rights, x)
+			}
 		}
 	}
-	if site := f.Get("site"); site != "" {
+	if site := f.Get("site"); site != "" && !k.Has("help") {
 		if !siteRe.MatchString(site) {
 			return k, errors.New(s.tr.T(l, "api.err.site"))
 		}
@@ -329,7 +333,7 @@ func apiErr(w http.ResponseWriter, code int, msg string) {
 	apiJSON(w, code, map[string]string{"error": msg})
 }
 
-// api signs a call in with its key and checks the right it needs ("read", "operate" or "deploy").
+// api signs a call in with its key and checks the right it needs ("read", "operate", "deploy" or "help").
 func (s *Server) api(right string, h apiHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ip := s.clientIP(r)

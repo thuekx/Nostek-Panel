@@ -42,6 +42,7 @@ var helpTiers = map[string]bool{"user": true, "admin": true}
 // guideText is an article in one language.
 type guideText struct {
 	Title, Summary string
+	md             string // the Markdown below the title, for the export (HELP-03)
 	HTML           template.HTML
 	TOC            []md.Heading
 	search         string // folded title + body, for the search
@@ -87,6 +88,7 @@ type helpDocs struct {
 	byID      map[string]int
 	byErr     map[string]int // error code -> article
 	changelog template.HTML
+	changeMD  string // CHANGELOG.md as written, for the export (HELP-03)
 	releases  []release
 }
 
@@ -206,6 +208,7 @@ func renderText(src string, link md.Link) *guideText {
 		}
 		src = rest
 	}
+	t.md = strings.TrimSpace(src)
 	for _, para := range strings.Split(strings.TrimSpace(src), "\n\n") {
 		p := strings.TrimSpace(para)
 		if h, rest, ok := strings.Cut(p, "\n"); ok && strings.HasPrefix(h, "#") { // a heading straight above its text
@@ -287,6 +290,7 @@ func loadHelp(assets fs.FS) (*helpDocs, error) {
 		return nil, err
 	}
 	src := string(b)
+	h.changeMD = src
 	if first, rest, ok := strings.Cut(src, "\n"); ok && strings.HasPrefix(first, "# ") {
 		src = rest
 	}

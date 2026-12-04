@@ -302,6 +302,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/sites/{id}/deploy", s.api("deploy", s.apiDeploy))
 	mux.HandleFunc("PUT /api/v1/sites/{id}/release", s.api("deploy", s.apiRelease))
 	mux.HandleFunc("GET /api/v1/jobs/{job}", s.api("read", s.apiJob))
+	mux.HandleFunc("GET /api/v1/help/export", s.api("help", s.apiHelpExport)) // HELP-03
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { apiErr(w, http.StatusNotFound, "no such API call") })
 	return s.headers(mux)
 }
