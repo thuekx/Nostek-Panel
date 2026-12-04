@@ -3,6 +3,17 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.68.0] — 2026-12-04
+
+### Added
+- **Guide export for a help center** (HELP-03): a help center that collects the guides of several apps can now read
+  the panel's whole guide as one document (format `nostek-help/1`) at `GET /api/v1/help/export`: every article with
+  its code, level, title, keywords and error codes in Indonesian and English, plus the changes of every release.
+  - Settings → API keys has a new kind of key, **Guide only**: it reads the guide export and nothing else. Keys of
+    the kind **Panel** cannot read it.
+  - The answer is never cached and follows the running release.
+  - Guide: [Panel API](docs/guides/api.md). Design: [help-03.md](docs/design/help-03.md).
+
 ## [1.66.0] — 2026-12-04
 
 ### Changed

@@ -27,6 +27,10 @@
   <form method="post" action="/settings/api" class="form">
     <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="op" value="create">
     <label>{{t $l "api.name"}}<input name="name" maxlength="40" placeholder="ci-deploy" required></label>
+    <fieldset><legend>{{t $l "api.kind"}}</legend>
+      <label class="check"><input type="radio" name="kind" value="panel" checked> {{t $l "api.kind.panel"}} <span class="muted">{{t $l "api.kind.panel.help"}}</span></label>
+      <label class="check"><input type="radio" name="kind" value="guide"> {{t $l "api.kind.guide"}} <span class="muted">{{t $l "api.kind.guide.help"}}</span></label>
+    </fieldset>
     <fieldset><legend>{{t $l "api.col.rights"}}</legend>
       <label class="check"><input type="checkbox" checked disabled> {{t $l "api.right.read"}}</label>
       {{range $d.Rights}}<label class="check"><input type="checkbox" name="right_{{.}}"> {{t $l (printf "api.right.%s" .)}} <span class="muted">{{t $l (printf "api.right.%s.help" .)}}</span></label>{{end}}

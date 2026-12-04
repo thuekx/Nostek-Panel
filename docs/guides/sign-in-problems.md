@@ -23,7 +23,7 @@ says "Link not valid".
 2. On the phone, turn on automatic date and time, then use the newest code.
 
 ## Fix
-- Wrong password: an admin of this server can make a new setup link for you.
+- If the password is wrong, an admin of this server can make a new setup link for you.
 - Phone lost: on the 2FA page use one of your **recovery codes** instead of the code. Each works once.
 - Too many attempts: wait one minute, then try once, carefully.
 - Link not valid: ask the person who sent it for a new link.

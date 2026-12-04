@@ -73,5 +73,6 @@ after AUTH-02
 ├── DASH-02 dashboard with modern charts (gauges, donuts, lines, fetch card, visitors by country, live) ✓ BUILT v1.64.0 2026-12-04
 ├── EXT-03 server machine id for programs built on the panel (extension point) ✓ BUILT v1.65.0 2026-12-04
 ├── REN-01 repository renamed to Nostek-Panel (update checks, scripts, links, Go modules) ✓ BUILT v1.66.0 2026-12-04
-└── UPD-02 "update in progress" page instead of a certificate error ○ NEXT
+├── UPD-02 "update in progress" page instead of a certificate error ○ NEXT
+└── HELP-03 guide export (nostek-help/1) with a "Guide only" API key ✓ BUILT v1.68.0 2026-12-04
 ```

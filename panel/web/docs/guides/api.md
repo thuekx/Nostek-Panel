@@ -12,6 +12,9 @@ key. The API never accepts the panel's sign-in cookie, and the panel never shows
 ## Keys
 Settings → **API keys** (`/settings/api`):
 - **Name**: what the key is for (shown in the audit log).
+- **Kind of key**: **Panel** for scripts and CI (the rights below), or **Guide only** for a help center that
+  collects the guides of several apps: such a key reads the guide export and nothing else (every other call answers
+  403), and the rights and website choices are ignored.
 - **Rights**: every key can read; **Operate** adds start, stop and restart; **Deploy** adds a Git deploy and
   publishing a static release.
 - **Website**: every website, or only one. A key for one website gets 404 for every other one, as if it did not
@@ -34,6 +37,7 @@ Send `Authorization: Bearer npk_…`. Answers are JSON; errors are `{"error": "�
 | `POST /api/v1/sites/{id}/deploy` | deploy | Deploy a Node.js, Go or Python website from its Git branch; answers `202 {"job": …}` |
 | `PUT /api/v1/sites/{id}/release?name=dist.zip` | deploy | Publish the request body (a .zip, up to 512 MB) as the new release of a static website; answers `201 {"release": …}` |
 | `GET /api/v1/jobs/{job}` | read | State of a job this key's user started (`running`, `done`, `failed`) |
+| `GET /api/v1/help/export` | guide | Every guide article (code, level, title, keywords, error codes, text in Indonesian and English) and the changes of every release, as one JSON document in the shared format `nostek-help/1`; only a **Guide only** key |
 
 Status codes: 401 no or invalid key (wrong, revoked, expired), 403 a right or address the key does not have, 404
 no such website or job (or one the key may not see), 429 too many calls (120 per minute per key; 10 calls per
