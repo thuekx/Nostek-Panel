@@ -14,6 +14,14 @@ MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixe
 ### For programs built on the panel (developers)
 - The Go module paths are now `github.com/thuekx/nostek-panel/panel` and `github.com/thuekx/nostek-panel/agent`.
   Change your imports when you move to this release ([ren-01.md](docs/design/ren-01.md)).
+## [1.65.0] — 2026-12-04
+
+### For programs built on the panel (developers)
+Nothing new appears in the panel by itself in this release: no new menu or button.
+- **Server identity** (EXT-03): the panel container now sees the server's machine id (`/etc/machine-id`, read
+  only), so a program built on the panel can recognise the server it runs on, for example for a licence check. The
+  panel itself does not use it ([ext-03.md](docs/design/ext-03.md)).
+
 ## [1.64.0] — 2026-12-04
 
 ### Added
