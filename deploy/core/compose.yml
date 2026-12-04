@@ -189,6 +189,9 @@ services:
       - ${NOSTEK_DATA:-/srv/nostek}/panel:/data
       - ${NOSTEK_STATE:-/var/lib/nostek}/backup:/host/backup:ro
       - /run/nostek-agent:/run/nostek-agent:ro
+      # EXT-03: the host's machine id, read only, for programs built on the panel that need a stable server identity
+      # (for example a licence check); the panel itself does not read it
+      - /etc/machine-id:/etc/machine-id:ro
     labels:
       traefik.enable: "true"
       traefik.docker.network: nostek-panel

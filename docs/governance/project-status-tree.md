@@ -62,13 +62,14 @@ after AUTH-02
 ├── GRP-01 website groups (shared CPU, memory and process limits in one systemd slice) ● LIVE v1.54.0 2026-12-02 00:06 WIB
 ├── QUOTA-01 ext4 project quota on the root filesystem (host step, one reboot) ● LIVE 2026-12-02 20:22 WIB
 ├── HELP-02 guide with codes, id + en, search, error links (wave 1) ● LIVE v1.55.0 2026-12-02 00:06 WIB
-├── GRP-02 disk limit per website group (ext4 project quota) ✓ BUILT v1.56.0 2026-12-02
-├── ACT-01 act as another user (extension point, audited, one hour) ✓ BUILT v1.57.0 2026-12-02
-├── GRP-03 CPU time per website group (extension point) ✓ BUILT v1.58.0 2026-12-02
-├── DLG-01 own confirmation window instead of the browser box ✓ BUILT v1.60.0 2026-12-03
-├── EXT-02 trash for programs built on the panel (extension point) ✓ BUILT v1.61.0 2026-12-03
-├── DLG-02 fix: confirmation window centred from the first click (Firefox) ✓ BUILT v1.61.1 2026-12-04
-├── PIMG-01 run a panel image built elsewhere (install option) ✓ BUILT v1.62.0 2026-12-04
+├── GRP-02 disk limit per website group (ext4 project quota) ● LIVE v1.56.0 (with v1.62.0 2026-12-04 01:49 WIB)
+├── ACT-01 act as another user (extension point, audited, one hour) ● LIVE v1.57.0 (with v1.62.0 2026-12-04 01:49 WIB)
+├── GRP-03 CPU time per website group (extension point) ● LIVE v1.58.0 (with v1.62.0 2026-12-04 01:49 WIB)
+├── DLG-01 own confirmation window instead of the browser box ● LIVE v1.60.0 (with v1.62.0 2026-12-04 01:49 WIB)
+├── EXT-02 trash for programs built on the panel (extension point) ● LIVE v1.61.0 (with v1.62.0 2026-12-04 01:49 WIB)
+├── DLG-02 fix: confirmation window centred from the first click (Firefox) ● LIVE v1.61.1 (with v1.62.0 2026-12-04 01:49 WIB)
+├── PIMG-01 run a panel image built elsewhere (install option) ● LIVE v1.62.0 (with v1.62.0 2026-12-04 01:49 WIB)
 ├── PAGE-01 search and pages for long lists ✓ BUILT v1.63.0 2026-12-04
-└── DASH-02 dashboard with modern charts (gauges, donuts, lines, fetch card, visitors by country, live) ✓ BUILT v1.64.0 2026-12-04
+├── DASH-02 dashboard with modern charts (gauges, donuts, lines, fetch card, visitors by country, live) ✓ BUILT v1.64.0 2026-12-04
+└── EXT-03 server machine id for programs built on the panel (extension point) ✓ BUILT v1.65.0 2026-12-04
 ```
