@@ -12,6 +12,9 @@ pernah menerima cookie login panel, dan panel tidak pernah menampilkan sebuah ku
 ## Kunci
 Pengaturan → **API key** (`/settings/api`):
 - **Nama**: untuk apa kunci ini (tampil di log aktivitas).
+- **Jenis key**: **Panel** untuk script dan CI (hak di bawah), atau **Panduan saja** untuk pusat bantuan yang
+  mengumpulkan panduan beberapa aplikasi: kunci ini hanya membaca ekspor panduan (panggilan lain dijawab 403), dan
+  pilihan hak serta website diabaikan.
 - **Hak**: setiap kunci bisa membaca; **Operasi** menambah mulai, henti dan restart; **Deploy** menambah deploy dari
   Git dan menerbitkan rilis statis.
 - **Website**: semua website, atau satu saja. Kunci untuk satu website mendapat 404 untuk website lain, seolah-olah
@@ -35,6 +38,7 @@ Kirim `Authorization: Bearer npk_…`. Jawaban berupa JSON; galat berbentuk `{"e
 | `POST /api/v1/sites/{id}/deploy` | deploy | Deploy website Node.js, Go atau Python dari branch Git-nya; menjawab `202 {"job": …}` |
 | `PUT /api/v1/sites/{id}/release?name=dist.zip` | deploy | Terbitkan isi permintaan (sebuah .zip, sampai 512 MB) sebagai rilis baru website statis; menjawab `201 {"release": …}` |
 | `GET /api/v1/jobs/{job}` | baca | Keadaan pekerjaan yang dimulai oleh pengguna kunci ini (`running`, `done`, `failed`) |
+| `GET /api/v1/help/export` | panduan | Semua artikel panduan (kode, tingkat, judul, kata kunci, kode galat, teks dalam bahasa Indonesia dan Inggris) dan perubahan setiap rilis, sebagai satu dokumen JSON dalam format bersama `nostek-help/1`; hanya kunci **Panduan saja** |
 
 Kode status: 401 tanpa kunci atau kunci tidak sah (salah, dicabut, kedaluwarsa), 403 hak atau alamat yang tidak
 dimiliki kunci, 404 website atau pekerjaan tidak ada (atau tidak boleh dilihat kunci itu), 429 terlalu banyak

@@ -74,5 +74,6 @@ after AUTH-02
 ├── EXT-03 server machine id for programs built on the panel (extension point) ● LIVE v1.65.0 (with v1.66.0 2026-12-04 17:04 WIB)
 ├── REN-01 repository renamed to Nostek-Panel (update checks, scripts, links, Go modules) ● LIVE v1.66.0 (with v1.66.0 2026-12-04 17:04 WIB)
 ├── UPD-02 "update in progress" page instead of a certificate error; updates keep the edge up ✓ BUILT v1.67.0 2026-12-04
-└── SHOW-PW-1 eye button on password and secret fields ✓ BUILT v1.67.0 2026-12-04
+├── SHOW-PW-1 eye button on password and secret fields ✓ BUILT v1.67.0 2026-12-04
+└── HELP-03 guide export (nostek-help/1) with a "Guide only" API key ✓ BUILT v1.68.0 2026-12-04
 ```

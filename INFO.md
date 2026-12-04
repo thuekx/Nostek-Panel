@@ -239,6 +239,9 @@ No secret, password, token or private e-mail belongs in this file or in any file
   - run `sh panel/sync-docs.sh` after changing `docs/guides` or `CHANGELOG.md`; `go test ./internal/web/` runs
     `TestHelpCheck` (codes, tiers, both languages, links, error codes, no step codes, no server commands in user
     articles) and `TestDocsCopy`.
+  - every article is also part of the guide export (`GET /api/v1/help/export`, HELP-03, format `nostek-help/1`);
+    `TestHelpExport` fails when an article breaks the format or holds text a reader would refuse as a secret
+    (for example `password: …`).
   The panel's articles are public and may also be published on kb.nostek.dev; NHM articles live in the NHM repo.
 
 ## 9. Coordinator and multi-thread rules (if the project uses a coordinator)
