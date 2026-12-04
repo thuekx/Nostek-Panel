@@ -73,9 +73,9 @@ after AUTH-02
 ├── DASH-02 dashboard with modern charts (gauges, donuts, lines, fetch card, visitors by country, live) ● LIVE v1.64.0 (with v1.66.0 2026-12-04 17:04 WIB)
 ├── EXT-03 server machine id for programs built on the panel (extension point) ● LIVE v1.65.0 (with v1.66.0 2026-12-04 17:04 WIB)
 ├── REN-01 repository renamed to Nostek-Panel (update checks, scripts, links, Go modules) ● LIVE v1.66.0 (with v1.66.0 2026-12-04 17:04 WIB)
-├── UPD-02 "update in progress" page instead of a certificate error; updates keep the edge up ✓ BUILT v1.67.0 2026-12-04
-├── SHOW-PW-1 eye button on password and secret fields ✓ BUILT v1.67.0 2026-12-04
-├── HELP-03 guide export (nostek-help/1) with a "Guide only" API key ✓ BUILT v1.68.0 2026-12-04
-├── FORM-ROW-1 buttons line up with their field, wide key fields ✓ BUILT v1.68.1 2026-12-04
-└── UPD-03 update waits until the panel image built elsewhere exists for the release ✓ BUILT v1.68.2 2026-12-04
+├── UPD-02 "update in progress" page instead of a certificate error; updates keep the edge up ● LIVE v1.67.0 (with v1.67.0 2026-12-04 18:40 WIB)
+├── SHOW-PW-1 eye button on password and secret fields ● LIVE v1.67.0 (with v1.67.0 2026-12-04 18:40 WIB)
+├── HELP-03 guide export (nostek-help/1) with a "Guide only" API key ● LIVE v1.68.0 (with v1.68.1 2026-12-04 23:20 WIB)
+├── FORM-ROW-1 buttons line up with their field, wide key fields ● LIVE v1.68.1 (with v1.68.1 2026-12-04 23:20 WIB)
+└── UPD-03 update waits until the panel image built elsewhere exists for the release ● LIVE v1.68.2 (with v1.68.2 2026-12-05 01:25 WIB)
 ```
