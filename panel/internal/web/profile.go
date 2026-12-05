@@ -133,7 +133,7 @@ func (s *Server) loginRows(userID int64) []signinRow {
 	out := make([]signinRow, 0, len(list))
 	for _, l := range list {
 		out = append(out, signinRow{At: l.At.In(s.loc()).Format("02 Jan 2006 15:04"), IP: l.IP, Browser: browser(l.Agent), Result: l.Result,
-			OK: l.Result == "ok" || l.Result == "recovery" || l.Result == "passkey", NewIP: l.NewIP})
+			OK: l.Result == "ok" || l.Result == "recovery" || l.Result == "passkey" || l.Result == "link", NewIP: l.NewIP})
 	}
 	return out
 }

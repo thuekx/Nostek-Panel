@@ -52,6 +52,9 @@ func (s *Server) SetExtensions(e ext.Extensions) error {
 			return fmt.Errorf("extension %s: %w", e.Name, err)
 		}
 	}
+	if err := s.setExtAPI(s.ext); err != nil {
+		return err
+	}
 	s.extMux = http.NewServeMux()
 	for _, rt := range s.ext.Routes {
 		method, path, ok := strings.Cut(rt.Pattern, " ")

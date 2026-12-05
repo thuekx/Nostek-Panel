@@ -14,7 +14,9 @@ Settings → **API keys** (`/settings/api`):
 - **Name**: what the key is for (shown in the audit log).
 - **Kind of key**: **Panel** for scripts and CI (the rights below), or **Guide only** for a help center that
   collects the guides of several apps: such a key reads the guide export and nothing else (every other call answers
-  403), and the rights and website choices are ignored.
+  403), and the rights and website choices are ignored. When a program built on the panel is installed that has
+  its own API, a third kind **Extension** appears: it calls only that program's API (under `/api/v1/x/…`, as
+  described by that program), for example from a billing system.
 - **Rights**: every key can read; **Operate** adds start, stop and restart; **Deploy** adds a Git deploy and
   publishing a static release.
 - **Website**: every website, or only one. A key for one website gets 404 for every other one, as if it did not

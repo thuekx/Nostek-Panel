@@ -246,6 +246,7 @@
   "profile.saved.pw": "Password changed. Other devices are signed out.",
   "profile.2fa.on": "2FA on",
   "profile.2fa.off": "2FA off",
+  "profile.2fa.turnon": "Turn on two-factor login",
   "profile.role.admin": "Administrator",
   "profile.look": "Appearance",
   "profile.look.help": "Theme and highlight colour. Saved on your account.",
@@ -1048,6 +1049,8 @@
   "api.kind.panel.help": "reads websites and jobs, plus the rights ticked below",
   "api.kind.guide": "Guide only",
   "api.kind.guide.help": "reads the guide export (/api/v1/help/export) for a help center that collects the guides of several apps, and nothing else; the rights and website below are ignored",
+  "api.kind.ext": "Extension",
+  "api.kind.ext.help": "calls the API of the program built on this panel (under /api/v1/x/…) as you, for example from a billing system, and nothing else; the rights and website below are ignored",
   "api.all.sites": "Every website",
   "api.never": "Never",
   "api.days": "%d days",
@@ -1077,6 +1080,7 @@
   "api.err.site": "That website does not exist.",
   "api.err.allow": "The address list holds something that is not an address or network, 0.0.0.0/0, or more than %d entries.",
   "api.err.expires": "Choose how long the key lasts.",
+  "api.err.kind": "This kind of key is not available on this panel.",
   "settings.api": "API keys",
   "settings.api.help": "Keys for scripts and CI: read status, restart a website, deploy from Git or publish a static release.",
   "settings.sbk": "Server backup",
@@ -1696,6 +1700,7 @@
   "profile.saved.passkeyremoved": "Passkey removed.",
   "login.res.passkey": "Signed in with a passkey",
   "login.res.passkey_failed": "Passkey refused",
+  "login.res.link": "Signed in with a one-time link",
   "settings.upd": "Update",
   "settings.upd.help": "Install a new release of the panel and the agent from here, with a server backup first and an automatic roll-back.",
   "upd.title": "Update",
@@ -2070,5 +2075,6 @@
   "pg.nav": "Pages of the list",
   "pw.show": "Show",
   "pw.hide": "Hide",
-  "upd.reload": "Reload the page"
+  "upd.reload": "Reload the page",
+  "enrol.later": "Not now, back to my profile"
 }

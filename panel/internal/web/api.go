@@ -106,6 +106,7 @@ type apiKeysData struct {
 	Active   int
 	Base     string
 	Examples bool
+	ExtAPI   bool // EXT-04: the kind "Extension" is offered
 }
 
 type apiKeyRow struct {
@@ -159,7 +160,7 @@ func (s *Server) renderAPIKeys(w http.ResponseWriter, r *http.Request, code int,
 	u, l := userOf(r), s.lang(r)
 	keys, _ := s.st.APIKeys(u.OrgID)
 	now := s.now()
-	d := apiKeysData{Rights: APIRights, Expiry: apiExpiry, NewKey: newKey, NewName: newName, Max: store.MaxAPIKeys}
+	d := apiKeysData{Rights: APIRights, Expiry: apiExpiry, NewKey: newKey, NewName: newName, Max: store.MaxAPIKeys, ExtAPI: s.extAPIMux != nil}
 	d.Active, _ = s.st.ActiveAPIKeys(u.OrgID, now)
 	f := func(t time.Time) string {
 		if t.IsZero() {
@@ -269,16 +270,22 @@ func (s *Server) apiKeyFromForm(r *http.Request, u *store.User) (store.APIKey, e
 	if k.Name == "" || len(k.Name) > apiMaxNameLen || strings.ContainsAny(k.Name, "<>\"'`\\\r\n\t") {
 		return k, errors.New(s.tr.T(l, "api.err.name", apiMaxNameLen))
 	}
-	if f.Get("kind") == "guide" { // HELP-03: reads the guide export and nothing else
+	switch f.Get("kind") {
+	case "guide": // HELP-03: reads the guide export and nothing else
 		k.Rights = []string{"help"}
-	} else {
+	case "ext": // EXT-04: calls the extension's API and nothing else
+		if s.extAPIMux == nil {
+			return k, errors.New(s.tr.T(l, "api.err.kind"))
+		}
+		k.Rights = []string{"ext"}
+	default:
 		for _, x := range APIRights {
 			if f.Get("right_"+x) == "on" {
 				k.Rights = append(k.Rights, x)
 			}
 		}
 	}
-	if site := f.Get("site"); site != "" && !k.Has("help") {
+	if site := f.Get("site"); site != "" && !k.Has("help") && !k.Has("ext") {
 		if !siteRe.MatchString(site) {
 			return k, errors.New(s.tr.T(l, "api.err.site"))
 		}
@@ -333,7 +340,7 @@ func apiErr(w http.ResponseWriter, code int, msg string) {
 	apiJSON(w, code, map[string]string{"error": msg})
 }
 
-// api signs a call in with its key and checks the right it needs ("read", "operate", "deploy" or "help").
+// api signs a call in with its key and checks the right it needs ("read", "operate", "deploy", "help" or "ext").
 func (s *Server) api(right string, h apiHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		ip := s.clientIP(r)

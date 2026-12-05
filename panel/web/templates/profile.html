@@ -6,7 +6,7 @@
   <div class="avatar" aria-hidden="true">{{slice $d.Email 0 1}}</div>
   <div>
     <div class="stat-big small">{{$d.Email}}</div>
-    <div class="row">{{if $d.TOTP}}<span class="pill s-ok">{{t $l "profile.2fa.on"}}</span>{{else}}<span class="pill s-warn">{{t $l "profile.2fa.off"}}</span>{{end}}<span class="pill s-info">{{t $l "profile.role.admin"}}</span></div>
+    <div class="row">{{if $d.TOTP}}<span class="pill s-ok">{{t $l "profile.2fa.on"}}</span>{{else}}<span class="pill s-warn">{{t $l "profile.2fa.off"}}</span> <a href="/2fa/enrol">{{t $l "profile.2fa.turnon"}}</a>{{end}}<span class="pill s-info">{{t $l "profile.role.admin"}}</span></div>
   </div>
 </section>
 <section class="grid pair">
