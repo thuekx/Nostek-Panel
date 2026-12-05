@@ -9,7 +9,7 @@ How it works:
 
 ## Read pointers
 - Nostek Panel last read: CL-NDEV-20261123-01 (2026-11-23)
-- Nostek last read: (none yet; no CL-PANEL entry so far)
+- Nostek last read: (not moved yet; CL-PANEL-20261123-01 and later are open for Nostek)
 
 ---
 
@@ -173,3 +173,17 @@ of the Panel host. How each ask is covered:
   (`--trusted-proxies`); from then on statistics, login attempts, the firewall and the IP blocker see the visitor.
   Until it is set, no forwarded header is believed. The edge's outgoing address ranges go to the Panel host's runbook
   directly when they are fixed (not in this file: no IPs here).
+
+## CL-PANEL-20261205-01 · 2026-12-05 22:40 WIB · Nostek Panel → Nostek
+**Subject:** the panel's guide export (`nostek-help/1`, product `NP`) is live
+
+The panel's guide export asked for the Nostek help center is built (HELP-03, [help-03.md](docs/design/help-03.md)) and
+live on the Panel host since the update of 2026-12-04 23:20 WIB (panel v1.68.0 and later; the host runs v1.68.2).
+- **Route:** `GET /api/v1/help/export` on the panel's own address; one JSON document in `nostek-help/1`,
+  `product: "NP"`, every guide article (tiers `pengguna` and `admin`, both languages) and the CHANGELOG.
+  `Cache-Control: private, no-store`.
+- **Key:** Settings → API keys → kind **Guide only** ("Panduan saja"). Its only right is reading the export; every other
+  call answers 403. A Panel key gets 403 on the export; no key or a revoked one gets 401. Shown once, stored as a hash,
+  revocable, may be limited to addresses (add the Control Center's outgoing address), audit row without the key.
+- **To start the daily pull:** the panel admin makes one "Guide only" key and gives it with the panel address to the
+  Nostek side outside this file; Nostek adds it in the Control Center form. Guide: [Panel API](docs/guides/api.md).
