@@ -714,6 +714,12 @@ type Group struct {
 	IOWrite  int64    `json:"io_write_bytes"` // GRP-04: -1 when unknown
 	// GRP-04: files and folders now (-1 when unknown)
 	InodesUsed int `json:"inodes_used"`
+	// GRP-05: limit counters since the slice started (-1 when unknown)
+	MemoryMaxEvents  int64 `json:"memory_max_events"`
+	OOMKills         int64 `json:"oom_kills"`
+	CPUThrottled     int64 `json:"cpu_throttled"`
+	CPUThrottledUsec int64 `json:"cpu_throttled_usec"`
+	TasksMaxEvents   int64 `json:"tasks_max_events"`
 }
 
 // Groups lists the website groups.

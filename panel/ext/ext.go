@@ -96,6 +96,16 @@ type Group struct {
 	CPUUsec           int64
 	IORead, IOWrite   int64
 	InodesUsed        int
+	Hits              LimitHits // GRP-05
+}
+
+// LimitHits count how often a group's websites ran into a limit since its slice started (-1 = unknown; GRP-05):
+// MemoryMax = memory reached its limit and had to be freed, OOMKills = a process was stopped for lack of memory,
+// CPUThrottled = periods in which CPU was held back at the limit (CPUThrottledUsec = for how long), TasksMax = a new
+// process or thread was refused. Two readings a while apart give the hits in between; a smaller second reading means
+// the slice started again (count from 0).
+type LimitHits struct {
+	MemoryMax, OOMKills, CPUThrottled, CPUThrottledUsec, TasksMax int64
 }
 
 // Host is what an extension may ask of the panel.

@@ -48,6 +48,18 @@ type Group struct {
 	// GRP-04: bytes read and written by the group's websites since its slice started (-1 when unknown)
 	IORead  int64 `json:"io_read_bytes"`
 	IOWrite int64 `json:"io_write_bytes"`
+	// GRP-05: how often its websites ran into a limit since its slice started (-1 when unknown). Two readings a while
+	// apart give the hits in between; a smaller second reading means the slice started again.
+	LimitHits
+}
+
+// LimitHits are the kernel's counters of a group's slice for its limits (GRP-05).
+type LimitHits struct {
+	MemoryMax        int64 `json:"memory_max_events"`  // memory.events max: memory reached its limit and had to be freed
+	OOMKills         int64 `json:"oom_kills"`          // memory.events oom_kill: a process was stopped for lack of memory
+	CPUThrottled     int64 `json:"cpu_throttled"`      // cpu.stat nr_throttled: periods in which CPU was held back
+	CPUThrottledUsec int64 `json:"cpu_throttled_usec"` // cpu.stat throttled_usec: time CPU was held back
+	TasksMax         int64 `json:"tasks_max_events"`   // pids.events max: a new process or thread was refused
 }
 
 var groupNameRe = regexp.MustCompile(`^[a-z0-9]{1,24}$`)
@@ -220,7 +232,7 @@ func (m *Manager) Groups() ([]Group, error) {
 		}
 		rd, wr := m.groupIO(name)
 		out = append(out, Group{Name: name, GroupLimits: l, Sites: sites, MemUsed: m.groupMem(name), DiskUsed: du, InodesUsed: files,
-			CPUUsec: m.groupCPU(name), IORead: rd, IOWrite: wr})
+			CPUUsec: m.groupCPU(name), IORead: rd, IOWrite: wr, LimitHits: m.groupHits(name)})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
@@ -240,6 +252,33 @@ func (m *Manager) groupCPU(name string) int64 {
 		}
 	}
 	return -1
+}
+
+// groupStat reads one "key value" line of a file of a group's slice (-1 when unknown).
+func (m *Manager) groupStat(name, file, key string) int64 {
+	b, err := os.ReadFile(filepath.Join(m.cgroupRoot(), "npgroup.slice", GroupSlice(name), file))
+	if err != nil {
+		return -1
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		if v, ok := strings.CutPrefix(line, key+" "); ok {
+			if n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64); err == nil && n >= 0 {
+				return n
+			}
+		}
+	}
+	return -1
+}
+
+// groupHits are the limit counters of a group's slice (GRP-05).
+func (m *Manager) groupHits(name string) LimitHits {
+	return LimitHits{
+		MemoryMax:        m.groupStat(name, "memory.events", "max"),
+		OOMKills:         m.groupStat(name, "memory.events", "oom_kill"),
+		CPUThrottled:     m.groupStat(name, "cpu.stat", "nr_throttled"),
+		CPUThrottledUsec: m.groupStat(name, "cpu.stat", "throttled_usec"),
+		TasksMax:         m.groupStat(name, "pids.events", "max"),
+	}
 }
 
 // groupIO is what a group's slice read and wrote in bytes, summed over the disks in its io.stat (-1, -1 when
