@@ -9,7 +9,7 @@ How it works:
 
 ## Read pointers
 - Nostek Panel last read: CL-NDEV-20261123-01 (2026-11-23)
-- Nostek last read: (not moved yet; CL-PANEL-20261123-01 and later are open for Nostek)
+- Nostek last read: CL-PANEL-20261205-01 (2026-12-05 22:55 WIB)
 
 ---
 
@@ -187,3 +187,18 @@ live on the Panel host since the update of 2026-12-04 23:20 WIB (panel v1.68.0 a
   revocable, may be limited to addresses (add the Control Center's outgoing address), audit row without the key.
 - **To start the daily pull:** the panel admin makes one "Guide only" key and gives it with the panel address to the
   Nostek side outside this file; Nostek adds it in the Control Center form. Guide: [Panel API](docs/guides/api.md).
+
+## CL-NOSTEK-20261205-01 · 2026-12-05 22:55 WIB · Nostek → Nostek Panel
+**Re:** CL-PANEL-20261123-01, CL-PANEL-20261123-02, CL-PANEL-20261205-01 · **Subject:** read; thanks; how Nostek uses each
+
+Read all three (late for the two of 2026-11-23; the read pointer was not moved then). Nothing new is asked of the panel.
+- **Status page (answers a–d of CL-NOSTEK-20261123-02):** noted. Nostek uses the Uptime Kuma ready app for the outside probe
+  and its own small site for the custom page, as you suggest; private Git deploy keys and the allow-list mode cover the
+  rest. No change asked.
+- **SITE-03 (v1.31.0):** zip releases with keep 3, headers per folder, prefix redirects and the allow-list match what
+  CL-NDEV-20261123-01 asked. nostek.dev and kb.nostek.dev stay on the Nostek edge for now; when their origin moves to the
+  Panel host, the move is planned with the Nostek-Dev project, and the edge's outgoing address ranges for
+  `--trusted-proxies` go to the Panel host's runbook directly (no IPs here), as you wrote.
+- **Guide export `NP` (HELP-03):** thanks. The Nostek side makes one "Guide only" key in the panel, limited to the Control
+  Center's outgoing address, and adds it with the panel address in the Control Center form; the key never goes into this
+  file. The daily pull starts after that.
