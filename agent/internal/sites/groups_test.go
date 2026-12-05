@@ -192,7 +192,10 @@ func TestGroupDiskWithoutQuota(t *testing.T) {
 	if c := hostCalls(h); strings.Contains(c, "chattr") || strings.Contains(c, "setquota") {
 		t.Errorf("quota tools used while quota is off:\n%s", c)
 	}
-	if g, _ := m.Groups(); len(g) != 1 || g[0].DiskUsed != -1 {
+	if err := m.SetGroup(ctx, "a1", GroupLimits{CPU: 100, Memory: 512, Tasks: 256, Inodes: 5000}); !errors.Is(err, ErrBadInput) {
+		t.Fatalf("file limit without project quota: %v", err)
+	}
+	if g, _ := m.Groups(); len(g) != 1 || g[0].DiskUsed != -1 || g[0].InodesUsed != -1 {
 		t.Errorf("disk use without quota: %+v", g)
 	}
 }
@@ -233,7 +236,7 @@ func TestGroupDisk(t *testing.T) {
 		"#4200001  --  314572       0 1048576           3021     0     0\n"
 	h.mu.Unlock()
 	g, err := m.Groups()
-	if err != nil || len(g) != 2 || g[0].Name != "a1" || g[0].DiskUsed != 307 || g[0].Disk != 1024 || g[1].DiskUsed != 0 {
+	if err != nil || len(g) != 2 || g[0].Name != "a1" || g[0].DiskUsed != 307 || g[0].InodesUsed != 3021 || g[0].Disk != 1024 || g[1].DiskUsed != 0 || g[1].InodesUsed != 0 {
 		t.Fatalf("groups %+v %v", g, err)
 	}
 
@@ -266,6 +269,19 @@ func TestGroupDisk(t *testing.T) {
 	}
 	if !strings.Contains(hostCalls(h), "setquota -P 4200001 0 524288 0 0 /") {
 		t.Errorf("free id not given again:\n%s", hostCalls(h))
+	}
+
+	// GRP-04: a limit on files and folders, alone or with a disk limit
+	for _, n := range []int{-1, 999, GroupMaxInodes + 1} {
+		if err := m.SetGroup(ctx, "c3", GroupLimits{CPU: 100, Memory: 512, Tasks: 256, Inodes: n}); !errors.Is(err, ErrBadInput) {
+			t.Errorf("inodes %d: %v", n, err)
+		}
+	}
+	if err := m.SetGroup(ctx, "c3", GroupLimits{CPU: 100, Memory: 512, Tasks: 256, Disk: 512, Inodes: 100000}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(hostCalls(h), "setquota -P 4200001 0 524288 0 100000 /") {
+		t.Errorf("file limit not set:\n%s", hostCalls(h))
 	}
 }
 
@@ -311,8 +327,63 @@ func TestOnlySpecialFiles(t *testing.T) {
 }
 
 func TestParseRepquota(t *testing.T) {
-	r := parseRepquota("#4200001  +-  2000  0 1024  6days  10 0 0\n#x -- 1\nProject used\n#4200002 -- 0 0 0 0 0 0\n")
-	if len(r) != 2 || r[4200001] != 2000 || r[4200002] != 0 {
+	r := parseRepquota("#4200001  +-  2000  0 1024  6days  10 0 0\n#x -- 1\nProject used\n#4200002 -- 0 0 0 0 0 0\n#4200003 -+ 5 0 0 1001 0 1000 none\n")
+	if len(r) != 3 || r[4200001] != (repUse{2000, 10}) || r[4200002] != (repUse{}) || r[4200003] != (repUse{5, 1001}) {
 		t.Errorf("%v", r)
+	}
+}
+
+// GRP-04: disk speed limits on the slice, cleared again at 0, and bytes read and written from io.stat.
+func TestGroupIO(t *testing.T) {
+	m, _, h, _ := groupEnv(t)
+	ctx := context.Background()
+	l := GroupLimits{CPU: 100, Memory: 512, Tasks: 256, IOMBps: 20, IOPS: 400}
+	if err := m.SetGroup(ctx, "io1", l); err != nil {
+		t.Fatal(err)
+	}
+	unit := mustRead(t, filepath.Join(m.srvEtc, "systemd", "system", "npgroup-io1.slice"))
+	for _, want := range []string{"IOReadBandwidthMax=/ 20M", "IOWriteBandwidthMax=/ 20M", "IOReadIOPSMax=/ 400", "IOWriteIOPSMax=/ 400"} {
+		if !strings.Contains(unit, want) {
+			t.Errorf("slice unit lacks %q:\n%s", want, unit)
+		}
+	}
+	if c := hostCalls(h); !strings.Contains(c, "TasksMax=256 IOReadBandwidthMax=/ 20M IOWriteBandwidthMax=/ 20M IOReadIOPSMax=/ 400 IOWriteIOPSMax=/ 400") {
+		t.Errorf("disk speed not applied to the running slice:\n%s", c)
+	}
+	// back to no limit: the unit has none, the running slice gets empty values that remove them
+	h.mu.Lock()
+	h.calls = nil
+	h.mu.Unlock()
+	l.IOMBps, l.IOPS = 0, 0
+	if err := m.SetGroup(ctx, "io1", l); err != nil {
+		t.Fatal(err)
+	}
+	if unit := mustRead(t, filepath.Join(m.srvEtc, "systemd", "system", "npgroup-io1.slice")); strings.Contains(unit, "IO") {
+		t.Errorf("unit keeps a disk speed limit:\n%s", unit)
+	}
+	if c := hostCalls(h); !strings.Contains(c, "TasksMax=256 IOReadBandwidthMax= IOWriteBandwidthMax= IOReadIOPSMax= IOWriteIOPSMax=") {
+		t.Errorf("disk speed limits not removed from the running slice:\n%s", c)
+	}
+	// limits outside the bounds
+	for _, bad := range []GroupLimits{{CPU: 100, Memory: 512, Tasks: 256, IOMBps: -1}, {CPU: 100, Memory: 512, Tasks: 256, IOPS: 10},
+		{CPU: 100, Memory: 512, Tasks: 256, IOMBps: GroupMaxIOMBps + 1}} {
+		if err := m.SetGroup(ctx, "io2", bad); !errors.Is(err, ErrBadInput) {
+			t.Errorf("%+v: %v", bad, err)
+		}
+	}
+	// bytes read and written: -1 without io.stat, the sum over disks with it
+	if g, _ := m.Groups(); len(g) != 1 || g[0].IORead != -1 || g[0].IOWrite != -1 {
+		t.Fatalf("io without io.stat: %+v", g)
+	}
+	dir := filepath.Join(m.cgroupFS, "npgroup.slice", "npgroup-io1.slice")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	stat := "253:0 rbytes=1048576 wbytes=2097152 rios=10 wios=20 dbytes=0 dios=0\n7:1 rbytes=1024 wbytes=0 rios=1 wios=0 dbytes=0 dios=0\n"
+	if err := os.WriteFile(filepath.Join(dir, "io.stat"), []byte(stat), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if g, _ := m.Groups(); g[0].IORead != 1049600 || g[0].IOWrite != 2097152 {
+		t.Fatalf("io.stat: %+v", g[0])
 	}
 }

@@ -3,6 +3,18 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.69.0] — 2026-12-06
+
+### For programs built on the panel (developers)
+Nothing new appears in the panel by itself in this release: no new menu or button.
+- **Disk speed per website group** (GRP-04): a website group can now also limit how fast its websites together
+  read and write the disk, in MB per second and in operations per second (each for reading and for writing; 0 = no
+  limit), so one busy website cannot slow down the others. The group also reports the bytes its websites read and
+  wrote, for speed graphs. Design: [grp-04.md](docs/design/grp-04.md).
+- **File count per website group** (GRP-04): a website group can also limit how many files and folders its websites
+  have together (0 = no limit), next to its disk space limit, and reports how many they have now. Like the disk
+  space limit, it needs disk quota turned on for the server.
+
 ## [1.68.2] — 2026-12-04
 
 ### Fixed

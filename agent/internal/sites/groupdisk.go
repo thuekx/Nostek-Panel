@@ -82,10 +82,11 @@ func (m *Manager) quotaOn(ctx context.Context) bool {
 	return strings.Contains(string(out), "project quota on / ") && strings.Contains(string(out), " is on")
 }
 
-// setDiskLimit sets the project quota of a group (0 = no limit).
-func (m *Manager) setDiskLimit(ctx context.Context, project, mb int) error {
+// setDiskLimit sets the project quota of a group: disk space in MB and the number of files and folders (GRP-04);
+// 0 = no limit.
+func (m *Manager) setDiskLimit(ctx context.Context, project, mb, inodes int) error {
 	kb := strconv.Itoa(mb * 1024)
-	if out, err := m.fw.Host(ctx, nil, "setquota", "-P", strconv.Itoa(project), "0", kb, "0", "0", "/"); err != nil {
+	if out, err := m.fw.Host(ctx, nil, "setquota", "-P", strconv.Itoa(project), "0", kb, "0", strconv.Itoa(inodes), "/"); err != nil {
 		return fmt.Errorf("setquota: %s", tail(out))
 	}
 	return nil
@@ -124,8 +125,8 @@ func onlySpecialFiles(out []byte) bool {
 // when project quota is off and the group has no disk limit.
 func (m *Manager) groupDisk(ctx context.Context, name string, l GroupLimits, sites []string) error {
 	if !m.quotaOn(ctx) {
-		if l.Disk > 0 {
-			return fmt.Errorf("%w: disk limits need project quota on this server (host step QUOTA-01)", ErrBadInput)
+		if l.Disk > 0 || l.Inodes > 0 {
+			return fmt.Errorf("%w: disk and file limits need project quota on this server (host step QUOTA-01)", ErrBadInput)
 		}
 		return nil
 	}
@@ -138,7 +139,7 @@ func (m *Manager) groupDisk(ctx context.Context, name string, l GroupLimits, sit
 			return fmt.Errorf("website %s: %w", id, err)
 		}
 	}
-	return m.setDiskLimit(ctx, project, l.Disk)
+	return m.setDiskLimit(ctx, project, l.Disk, l.Inodes)
 }
 
 // siteDisk moves a website's files into its new group's project (or out of every project).
@@ -167,7 +168,7 @@ func (m *Manager) dropGroupDisk(ctx context.Context, name string) {
 		return
 	}
 	if m.quotaOn(ctx) {
-		if err := m.setDiskLimit(ctx, id, 0); err != nil {
+		if err := m.setDiskLimit(ctx, id, 0, 0); err != nil {
 			return // keep the id: it is not free while a limit may still hold
 		}
 	}
@@ -175,9 +176,13 @@ func (m *Manager) dropGroupDisk(ctx context.Context, name string) {
 	_ = m.writeProjects(p)
 }
 
-// diskUsed is the disk space each group's websites use now in MB, from the project quota (empty when it is off).
-func (m *Manager) diskUsed(ctx context.Context) map[string]int {
-	used := map[string]int{}
+// projectUse is what a project holds now: disk space in MB and files and folders.
+type projectUse struct{ mb, files int }
+
+// diskUsed is the disk space and the files each group's websites use now, from the project quota (empty when it is
+// off).
+func (m *Manager) diskUsed(ctx context.Context) map[string]projectUse {
+	used := map[string]projectUse{}
 	if !m.quotaOn(ctx) {
 		return used
 	}
@@ -196,15 +201,20 @@ func (m *Manager) diskUsed(ctx context.Context) map[string]int {
 	}
 	sort.Strings(names)
 	for _, n := range names {
-		used[n] = byID[p[n]] >> 10 // KB to MB; a project without files is not listed: 0
+		u := byID[p[n]] // a project without files is not listed: 0
+		used[n] = projectUse{mb: u.kb >> 10, files: u.files}
 	}
 	return used
 }
 
-// parseRepquota reads the used blocks (KB) of each project from `repquota -P -n` lines like
-// "#4200001  --  123456  0  1048576  3021  0  0".
-func parseRepquota(out string) map[int]int {
-	r := map[int]int{}
+// repUse is one project's line of repquota: used blocks (KB) and used files.
+type repUse struct{ kb, files int }
+
+// parseRepquota reads the used blocks (KB) and files of each project from `repquota -P -n` lines like
+// "#4200001  --  123456  0  1048576  3021  0  0". A block grace column follows the block hard limit only when the
+// first flag is "+" (over a block limit), so the files column is the 6th or the 7th.
+func parseRepquota(out string) map[int]repUse {
+	r := map[int]repUse{}
 	for _, l := range strings.Split(out, "\n") {
 		f := strings.Fields(l)
 		if len(f) < 3 || !strings.HasPrefix(f[0], "#") {
@@ -212,9 +222,18 @@ func parseRepquota(out string) map[int]int {
 		}
 		id, err1 := strconv.Atoi(strings.TrimPrefix(f[0], "#"))
 		kb, err2 := strconv.Atoi(f[2])
-		if err1 == nil && err2 == nil {
-			r[id] = kb
+		if err1 != nil || err2 != nil {
+			continue
 		}
+		u := repUse{kb: kb}
+		fi := 5
+		if strings.HasPrefix(f[1], "+") {
+			fi = 6
+		}
+		if len(f) > fi {
+			u.files, _ = strconv.Atoi(f[fi])
+		}
+		r[id] = u
 	}
 	return r
 }
