@@ -14,7 +14,9 @@ Pengaturan → **API key** (`/settings/api`):
 - **Nama**: untuk apa kunci ini (tampil di log aktivitas).
 - **Jenis key**: **Panel** untuk script dan CI (hak di bawah), atau **Panduan saja** untuk pusat bantuan yang
   mengumpulkan panduan beberapa aplikasi: kunci ini hanya membaca ekspor panduan (panggilan lain dijawab 403), dan
-  pilihan hak serta website diabaikan.
+  pilihan hak serta website diabaikan. Bila terpasang program yang dibangun di atas panel dan punya API sendiri,
+  muncul jenis ketiga **Ekstensi**: kunci ini hanya memanggil API program itu (di bawah `/api/v1/x/…`, sesuai
+  penjelasan program tersebut), misalnya dari sistem billing.
 - **Hak**: setiap kunci bisa membaca; **Operasi** menambah mulai, henti dan restart; **Deploy** menambah deploy dari
   Git dan menerbitkan rilis statis.
 - **Website**: semua website, atau satu saja. Kunci untuk satu website mendapat 404 untuk website lain, seolah-olah

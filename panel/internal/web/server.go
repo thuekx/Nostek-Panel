@@ -73,6 +73,7 @@ type Server struct {
 	authFail         *authlog.Log   // SRV-01
 	help             *helpDocs      // HELP-01
 	ext              ext.Extensions // EXT-01
+	extAPIMux        *http.ServeMux // EXT-04
 	extMux           *http.ServeMux
 }
 
@@ -194,6 +195,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /setup/{token}", s.setupSubmit)
 	mux.HandleFunc("GET /reveal/{token}", s.revealForm)
 	mux.HandleFunc("POST /reveal/{token}", s.revealSubmit)
+	mux.HandleFunc("GET /login/link/{token}", s.loginLink) // EXT-04: one-time sign-in link made by an extension
 	mux.HandleFunc("GET /login", s.loginForm)
 	mux.HandleFunc("POST /login", s.loginSubmit)
 	mux.HandleFunc("POST /login/passkey/begin", s.loginPasskeyBegin)
@@ -303,6 +305,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/v1/sites/{id}/release", s.api("deploy", s.apiRelease))
 	mux.HandleFunc("GET /api/v1/jobs/{job}", s.api("read", s.apiJob))
 	mux.HandleFunc("GET /api/v1/help/export", s.api("help", s.apiHelpExport)) // HELP-03
+	mux.HandleFunc("/api/v1/x/", s.api("ext", s.extAPIServe))                 // EXT-04: an extension's API
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { apiErr(w, http.StatusNotFound, "no such API call") })
 	return s.headers(mux)
 }
@@ -339,6 +342,7 @@ type ctxKey int
 const (
 	keyUser ctxKey = iota
 	keySess
+	keyAPI // EXT-04: the API call inside an extension's API handler
 )
 
 func userOf(r *http.Request) *store.User { u, _ := r.Context().Value(keyUser).(*store.User); return u }
@@ -622,6 +626,9 @@ func (s *Server) audit1(u *store.User, r *http.Request, action, detail string) {
 			detail = strings.TrimSpace(detail + " (acting admin " + by + ")")
 		}
 	}
+	if c := apiOf(r); c != nil && c.user.ID == u.ID { // EXT-04: what an extension's API call did names the key
+		detail = strings.TrimSpace(detail + " (API key " + c.key.Name + ")")
+	}
 	_ = s.st.Audit(u.OrgID, u.ID, u.Email, action, detail, s.clientIP(r))
 }
 
@@ -731,8 +738,15 @@ func (s *Server) loginSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = s.st.ResetLoginFailures(u.ID)
-	if _, err := s.startSession(w, u, false); err != nil {
+	full := !u.TOTPEnabled && s.mfaOptional(u) // EXT-04: two-factor login optional for this user
+	if _, err := s.startSession(w, u, full); err != nil {
 		http.Error(w, "internal error", 500)
+		return
+	}
+	if full {
+		s.audit1(u, r, "login.ok", "")
+		s.recordLogin(u, r, "ok")
+		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 	if u.TOTPEnabled {
@@ -819,6 +833,7 @@ func (s *Server) enrolForm(w http.ResponseWriter, r *http.Request) {
 type enrolData struct {
 	QR     template.URL
 	Secret string
+	Later  bool // EXT-04: two-factor login is optional for this user
 }
 
 func (s *Server) enrolData(u *store.User) enrolData {
@@ -828,7 +843,7 @@ func (s *Server) enrolData(u *store.User) enrolData {
 	if err == nil {
 		qr = template.URL("data:image/png;base64," + base64.StdEncoding.EncodeToString(png)) // built here from our own PNG bytes only
 	}
-	return enrolData{QR: qr, Secret: u.TOTPSecret}
+	return enrolData{QR: qr, Secret: u.TOTPSecret, Later: s.mfaOptional(u)}
 }
 
 func (s *Server) enrolSubmit(w http.ResponseWriter, r *http.Request) {

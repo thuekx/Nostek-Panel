@@ -8,7 +8,9 @@
 //     updates, API keys …) and for any website page Access does not allow: deny by default, so a page added to the
 //     panel later stays admin-only until it is listed for other users;
 //   - some website actions stay admin-only because they reach outside the website (see AdminOnly);
-//   - sign-in, two-factor login, CSRF checks and the audit log are the panel's own and cannot be skipped.
+//   - sign-in, two-factor login, CSRF checks and the audit log are the panel's own and cannot be skipped;
+//   - two-factor login is always required for admins; for other users only TwoFactorOptional can make it optional;
+//   - an extension's API answers only API keys of the kind "Extension", made by an admin (EXT-04).
 package ext
 
 import (
@@ -133,7 +135,17 @@ type Host interface {
 	DeleteGroup(ctx context.Context, name string) error
 	// SetSiteGroup moves a website into a group ("" = none); the website restarts in it.
 	SetSiteGroup(ctx context.Context, site, group string) error
+	// SetPassword gives a user that is not an admin a new password (at least 12 characters) and signs it out
+	// everywhere (EXT-04). Only an admin, or an API call of the extension, may.
+	SetPassword(r *http.Request, id int64, password string) error
+	// LoginLink makes a one-time sign-in link path ("/login/link/…") for a user that is not an admin and not
+	// locked (EXT-04). It works once, within 60 seconds, and signs the user in as a password would: a user with
+	// two-factor login on is still asked for its code. Only an admin, or an API call of the extension, may.
+	LoginLink(r *http.Request, id int64) (string, error)
 }
+
+// APIMethods are the methods an extension's API routes may use.
+var APIMethods = []string{"GET", "POST", "PUT", "DELETE"}
 
 // Route is an extension page, served at "/x/<name><Path>" for the signed-in users the handler itself accepts.
 // Pattern is a method and a path, e.g. "GET /accounts" or "POST /accounts/{id}". The panel checks sign-in,
@@ -160,6 +172,15 @@ type Extensions struct {
 	Routes []Route
 	// Menu gives the extra menu entries for u.
 	Menu func(u User) []MenuItem
+	// API are the extension's JSON API routes (EXT-04), served at "/api/v1/x/<name><Path>"; a method may be one of
+	// APIMethods. The panel lets a call through only with a valid API key of the kind "Extension" (made by an admin,
+	// with the key's address list, expiry and rate limit as every API key) and answers 401/403/429 itself. Inside
+	// the handler Host.User(r) is the key's admin, and Host.Audit and the user changes of Host are recorded with the
+	// key's name.
+	API []Route
+	// TwoFactorOptional says whether u, who is not an admin, may use the panel without two-factor login (EXT-04).
+	// nil keeps it required for everyone. A user that turned it on is always asked for its code.
+	TwoFactorOptional func(u User) bool
 }
 
 // AdminOnly are website actions only admins may use, whatever Access allows: they reach outside the website

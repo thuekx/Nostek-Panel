@@ -3,6 +3,21 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.69.0] — 2026-12-05
+
+### For programs built on the panel (developers)
+Nothing new appears in the panel by itself in this release: no new menu, button or key kind.
+- **An extension's own API** (EXT-04): a program built on the panel can offer JSON routes under `/api/v1/x/…`, for
+  example for a billing system. They answer only a new API key kind **Extension**, made by an admin on the API keys
+  page (offered there only when such a program is installed), with the address list, expiry, rate limits and audit
+  log of every API key. That key reads nothing else of the panel.
+- **Password and one-time sign-in link** (EXT-04): such a program can give a user that is not an admin a new
+  password (the user is signed out everywhere), and make a sign-in link that works once within 60 seconds and signs
+  the user in as a password would; a user with two-factor login on is still asked for its code.
+- **Two-factor login optional for other users** (EXT-04): such a program can let users that are not admins sign in
+  without two-factor login; they can turn it on from their profile at any time. Admins always need it.
+- Design: [ext-04.md](docs/design/ext-04.md).
+
 ## [1.68.2] — 2026-12-04
 
 ### Fixed

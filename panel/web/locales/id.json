@@ -246,6 +246,7 @@
   "profile.saved.pw": "Password diganti. Perangkat lain sudah dikeluarkan.",
   "profile.2fa.on": "2FA aktif",
   "profile.2fa.off": "2FA belum aktif",
+  "profile.2fa.turnon": "Nyalakan login dua langkah",
   "profile.role.admin": "Administrator",
   "profile.look": "Tampilan",
   "profile.look.help": "Tema dan warna aksen. Tersimpan di akun Anda.",
@@ -1048,6 +1049,8 @@
   "api.kind.panel.help": "membaca website dan job, ditambah hak yang dicentang di bawah",
   "api.kind.guide": "Panduan saja",
   "api.kind.guide.help": "hanya membaca ekspor panduan (/api/v1/help/export) untuk pusat bantuan yang mengumpulkan panduan beberapa aplikasi; hak dan website di bawah diabaikan",
+  "api.kind.ext": "Ekstensi",
+  "api.kind.ext.help": "memanggil API program yang dibangun di atas panel ini (di bawah /api/v1/x/…) atas nama Anda, misalnya dari sistem billing, dan tidak ada yang lain; hak dan website di bawah diabaikan",
   "api.all.sites": "Semua website",
   "api.never": "Tidak pernah",
   "api.days": "%d hari",
@@ -1077,6 +1080,7 @@
   "api.err.site": "Website itu tidak ada.",
   "api.err.allow": "Daftar alamat berisi sesuatu yang bukan alamat atau jaringan, 0.0.0.0/0, atau lebih dari %d entri.",
   "api.err.expires": "Pilih berapa lama key berlaku.",
+  "api.err.kind": "Jenis key ini tidak tersedia di panel ini.",
   "settings.api": "API key",
   "settings.api.help": "Key untuk script dan CI: membaca status, restart website, deploy dari Git atau menerbitkan rilis statis.",
   "settings.sbk": "Backup server",
@@ -1696,6 +1700,7 @@
   "profile.saved.passkeyremoved": "Passkey dihapus.",
   "login.res.passkey": "Masuk dengan passkey",
   "login.res.passkey_failed": "Passkey ditolak",
+  "login.res.link": "Masuk dengan link sekali pakai",
   "settings.upd": "Pembaruan",
   "settings.upd.help": "Pasang rilis baru panel dan agent dari sini, dengan backup server lebih dulu dan pemulihan otomatis bila gagal.",
   "upd.title": "Pembaruan",
@@ -2070,5 +2075,6 @@
   "pg.nav": "Halaman daftar",
   "pw.show": "Tampilkan",
   "pw.hide": "Sembunyikan",
-  "upd.reload": "Muat ulang halaman"
+  "upd.reload": "Muat ulang halaman",
+  "enrol.later": "Nanti saja, kembali ke profil"
 }

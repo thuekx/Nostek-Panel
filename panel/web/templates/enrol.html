@@ -9,4 +9,5 @@
   <label>{{t .Lang "enrol.step2"}}<input class="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
   <button class="primary" type="submit">{{t .Lang "enrol.submit"}}</button>
 </form>
+{{if .Data.Later}}<p class="muted"><a href="/profile">{{t .Lang "enrol.later"}}</a></p>{{end}}
 {{end}}
