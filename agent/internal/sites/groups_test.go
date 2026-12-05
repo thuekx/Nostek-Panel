@@ -192,7 +192,10 @@ func TestGroupDiskWithoutQuota(t *testing.T) {
 	if c := hostCalls(h); strings.Contains(c, "chattr") || strings.Contains(c, "setquota") {
 		t.Errorf("quota tools used while quota is off:\n%s", c)
 	}
-	if g, _ := m.Groups(); len(g) != 1 || g[0].DiskUsed != -1 {
+	if err := m.SetGroup(ctx, "a1", GroupLimits{CPU: 100, Memory: 512, Tasks: 256, Inodes: 5000}); !errors.Is(err, ErrBadInput) {
+		t.Fatalf("file limit without project quota: %v", err)
+	}
+	if g, _ := m.Groups(); len(g) != 1 || g[0].DiskUsed != -1 || g[0].InodesUsed != -1 {
 		t.Errorf("disk use without quota: %+v", g)
 	}
 }
@@ -233,7 +236,7 @@ func TestGroupDisk(t *testing.T) {
 		"#4200001  --  314572       0 1048576           3021     0     0\n"
 	h.mu.Unlock()
 	g, err := m.Groups()
-	if err != nil || len(g) != 2 || g[0].Name != "a1" || g[0].DiskUsed != 307 || g[0].Disk != 1024 || g[1].DiskUsed != 0 {
+	if err != nil || len(g) != 2 || g[0].Name != "a1" || g[0].DiskUsed != 307 || g[0].InodesUsed != 3021 || g[0].Disk != 1024 || g[1].DiskUsed != 0 || g[1].InodesUsed != 0 {
 		t.Fatalf("groups %+v %v", g, err)
 	}
 
@@ -266,6 +269,19 @@ func TestGroupDisk(t *testing.T) {
 	}
 	if !strings.Contains(hostCalls(h), "setquota -P 4200001 0 524288 0 0 /") {
 		t.Errorf("free id not given again:\n%s", hostCalls(h))
+	}
+
+	// GRP-04: a limit on files and folders, alone or with a disk limit
+	for _, n := range []int{-1, 999, GroupMaxInodes + 1} {
+		if err := m.SetGroup(ctx, "c3", GroupLimits{CPU: 100, Memory: 512, Tasks: 256, Inodes: n}); !errors.Is(err, ErrBadInput) {
+			t.Errorf("inodes %d: %v", n, err)
+		}
+	}
+	if err := m.SetGroup(ctx, "c3", GroupLimits{CPU: 100, Memory: 512, Tasks: 256, Disk: 512, Inodes: 100000}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(hostCalls(h), "setquota -P 4200001 0 524288 0 100000 /") {
+		t.Errorf("file limit not set:\n%s", hostCalls(h))
 	}
 }
 
@@ -311,8 +327,8 @@ func TestOnlySpecialFiles(t *testing.T) {
 }
 
 func TestParseRepquota(t *testing.T) {
-	r := parseRepquota("#4200001  +-  2000  0 1024  6days  10 0 0\n#x -- 1\nProject used\n#4200002 -- 0 0 0 0 0 0\n")
-	if len(r) != 2 || r[4200001] != 2000 || r[4200002] != 0 {
+	r := parseRepquota("#4200001  +-  2000  0 1024  6days  10 0 0\n#x -- 1\nProject used\n#4200002 -- 0 0 0 0 0 0\n#4200003 -+ 5 0 0 1001 0 1000 none\n")
+	if len(r) != 3 || r[4200001] != (repUse{2000, 10}) || r[4200002] != (repUse{}) || r[4200003] != (repUse{5, 1001}) {
 		t.Errorf("%v", r)
 	}
 }

@@ -29,6 +29,8 @@ type GroupLimits struct {
 	// GRP-04: disk speed of its websites together, read and write each (0 = no limit)
 	IOMBps int `json:"io_mbps,omitempty"` // MB per second
 	IOPS   int `json:"iops,omitempty"`    // operations per second
+	// GRP-04: number of files and folders of its websites together (0 = no limit; needs project quota like Disk)
+	Inodes int `json:"inodes,omitempty"`
 }
 
 // Group is a group with its limits, its websites and what it uses now.
@@ -38,6 +40,8 @@ type Group struct {
 	Sites    []string `json:"sites"`
 	MemUsed  int      `json:"memory_used_mb"` // -1 when unknown
 	DiskUsed int      `json:"disk_used_mb"`   // -1 when unknown (project quota off)
+	// GRP-04: files and folders of its websites now (-1 when unknown: project quota off)
+	InodesUsed int `json:"inodes_used"`
 	// CPUUsec is the CPU time the group's websites used since its slice started, in microseconds (-1 when unknown).
 	// Two readings a while apart give the CPU share in between.
 	CPUUsec int64 `json:"cpu_usage_usec"`
@@ -58,6 +62,8 @@ const (
 	GroupMaxIOMBps = 100000
 	GroupMinIOPS   = 50
 	GroupMaxIOPS   = 10000000
+	GroupMinInodes = 1000 // GRP-04
+	GroupMaxInodes = 2000000000
 )
 
 // ioDevice is the path whose block device the disk speed limits apply to: the root file system, which holds the
@@ -133,6 +139,9 @@ func (m *Manager) checkGroup(name string, l GroupLimits) error {
 	if l.IOPS != 0 && (l.IOPS < GroupMinIOPS || l.IOPS > GroupMaxIOPS) {
 		return fmt.Errorf("%w: iops must be 0 (no limit) or %d-%d", ErrBadInput, GroupMinIOPS, GroupMaxIOPS)
 	}
+	if l.Inodes != 0 && (l.Inodes < GroupMinInodes || l.Inodes > GroupMaxInodes) {
+		return fmt.Errorf("%w: inodes must be 0 (no limit) or %d-%d", ErrBadInput, GroupMinInodes, GroupMaxInodes)
+	}
 	return nil
 }
 
@@ -205,12 +214,12 @@ func (m *Manager) Groups() ([]Group, error) {
 			sites = []string{}
 		}
 		sort.Strings(sites)
-		du := -1
+		du, files := -1, -1
 		if quota {
-			du = disk[name]
+			du, files = disk[name].mb, disk[name].files
 		}
 		rd, wr := m.groupIO(name)
-		out = append(out, Group{Name: name, GroupLimits: l, Sites: sites, MemUsed: m.groupMem(name), DiskUsed: du,
+		out = append(out, Group{Name: name, GroupLimits: l, Sites: sites, MemUsed: m.groupMem(name), DiskUsed: du, InodesUsed: files,
 			CPUUsec: m.groupCPU(name), IORead: rd, IOWrite: wr})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
@@ -280,8 +289,8 @@ func (m *Manager) SetGroup(ctx context.Context, name string, l GroupLimits) erro
 	if m.fw == nil {
 		return errors.New("this agent cannot run systemctl")
 	}
-	if l.Disk > 0 && !m.quotaOn(ctx) {
-		return fmt.Errorf("%w: disk limits need project quota on this server (host step QUOTA-01)", ErrBadInput)
+	if (l.Disk > 0 || l.Inodes > 0) && !m.quotaOn(ctx) {
+		return fmt.Errorf("%w: disk and file limits need project quota on this server (host step QUOTA-01)", ErrBadInput)
 	}
 	if !m.mu.TryLock() {
 		return ErrBusy

@@ -1,4 +1,4 @@
-# GRP-04 — disk speed per website group
+# GRP-04 — disk speed and file count per website group
 
 Status: BUILT v1.69.0 (2026-12-06). Builds on GRP-01 (website groups), GRP-02 (disk space) and GRP-03 (CPU time).
 
@@ -6,7 +6,8 @@ Status: BUILT v1.69.0 (2026-12-06). Builds on GRP-01 (website groups), GRP-02 (d
 A group already shares CPU, memory, processes and disk space. One website that reads or writes the disk without
 pause (a backup plugin, a runaway import) can still slow every other website on the server, because the disk is
 shared. A program built on the panel that hosts other people needs a disk speed limit per group, as hosting
-providers know it from other panels (IO and IOPS limits).
+providers know it from other panels (IO and IOPS limits). They also limit the number of files (inodes): millions of
+tiny files (cache, sessions, mail) slow backups and can use up the file system's inodes long before its space.
 
 ## What
 - Agent: `GroupLimits` gets `io_mbps` (MB per second) and `iops` (operations per second), each for reading and for
@@ -18,7 +19,13 @@ providers know it from other panels (IO and IOPS limits).
 - `GET /v1/groups` gives `io_read_bytes` and `io_write_bytes`: the bytes the group's websites read and wrote since
   its slice started, summed over the disks in the slice's `io.stat` (-1 when unknown). Two readings a while apart
   give the speed in between, as `cpu_usage_usec` does for CPU.
-- `panel/ext`: `GroupLimits.IOMBps`, `GroupLimits.IOPS`, `Group.IORead`, `Group.IOWrite`.
+- File count: `GroupLimits` gets `inodes` (files and folders of its websites together, 1000-2000000000, 0 = no
+  limit). It is the inode hard limit of the group's ext4 project (GRP-02): `setquota -P <id> 0 <kb> 0 <inodes> /`,
+  so like `disk_mb` it needs project quota (QUOTA-01) and is refused without it. `GET /v1/groups` gives
+  `inodes_used` from `repquota -P -n` (-1 when project quota is off); the files column is read after the block
+  grace column, which repquota prints only when the line's first flag is `+`.
+- `panel/ext`: `GroupLimits.IOMBps`, `GroupLimits.IOPS`, `GroupLimits.Inodes`, `Group.IORead`, `Group.IOWrite`,
+  `Group.InodesUsed`.
 
 Nothing new appears in the panel by itself: groups are made only by programs built on the panel.
 
@@ -29,4 +36,5 @@ kernel's io controller cannot limit, the limits are accepted by systemd but have
 ## Tests
 `agent/internal/sites/groups_test.go` (`TestGroupIO`): unit lines and the running slice's properties, removal at 0,
 bounds, -1 without `io.stat` and the sum over disks with it. `panel/internal/web/ext_test.go`: the new fields reach
-the agent and come back through `panel/ext`.
+the agent and come back through `panel/ext`. `TestGroupDisk`, `TestGroupDiskWithoutQuota`, `TestParseRepquota`: the
+file limit in setquota, its bounds, refusal without quota, files in use with and without the grace column.
