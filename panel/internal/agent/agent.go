@@ -697,6 +697,8 @@ type GroupLimits struct {
 	Memory int `json:"memory_mb"`
 	Tasks  int `json:"tasks"`
 	Disk   int `json:"disk_mb,omitempty"` // GRP-02: 0 = no disk limit
+	IOMBps int `json:"io_mbps,omitempty"` // GRP-04: disk speed, read and write each, MB/s (0 = no limit)
+	IOPS   int `json:"iops,omitempty"`    // GRP-04: disk operations per second, read and write each (0 = no limit)
 }
 
 // Group is a website group with its websites and the memory and disk space it uses now (-1 = unknown).
@@ -707,6 +709,8 @@ type Group struct {
 	MemUsed  int      `json:"memory_used_mb"`
 	DiskUsed int      `json:"disk_used_mb"`
 	CPUUsec  int64    `json:"cpu_usage_usec"`
+	IORead   int64    `json:"io_read_bytes"`  // GRP-04: -1 when unknown
+	IOWrite  int64    `json:"io_write_bytes"` // GRP-04: -1 when unknown
 }
 
 // Groups lists the website groups.

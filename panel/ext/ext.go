@@ -73,20 +73,25 @@ type TrashedSite struct {
 }
 
 // GroupLimits are the limits a website group shares: CPU (100 = one core), memory in MB, processes and the disk
-// space of its websites in MB (0 = no disk limit; a disk limit needs project quota on the server).
+// space of its websites in MB (0 = no disk limit; a disk limit needs project quota on the server). IOMBps and IOPS
+// limit the disk speed of its websites together, read and write each, in MB and operations per second (0 = no
+// limit; GRP-04).
 type GroupLimits struct {
 	CPU, Memory, Tasks, Disk int
+	IOMBps, IOPS             int
 }
 
 // Group is a website group: its limits, its websites and the memory and disk space it uses now in MB (-1 = unknown).
 // CPUUsec is the CPU time its websites used so far in microseconds (-1 = unknown); two readings a while apart give
-// the CPU share in between (100% = one core).
+// the CPU share in between (100% = one core). IORead and IOWrite are the bytes its websites read and wrote so far
+// (-1 = unknown; GRP-04), counted the same way.
 type Group struct {
 	Name string
 	GroupLimits
 	Sites             []string
 	MemUsed, DiskUsed int
 	CPUUsec           int64
+	IORead, IOWrite   int64
 }
 
 // Host is what an extension may ask of the panel.

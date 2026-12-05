@@ -1,7 +1,7 @@
 package sites
 
 // GRP-01: website groups. A group is a systemd slice with limits for all its websites together: CPU, memory and
-// the number of processes. A website in a group runs its containers (Docker: cgroup_parent) or its PHP-FPM service
+// the number of processes (GRP-04: and disk speed). A website in a group runs its containers (Docker: cgroup_parent) or its PHP-FPM service
 // and WP-CLI runs (native: Slice=) inside that slice, so the websites of a group share its limits and cannot take
 // more than the group has. A website's own limits (RES-01) stay as they are, inside the group's. Without groups
 // nothing changes: every website runs as before.
@@ -26,6 +26,9 @@ type GroupLimits struct {
 	Memory int `json:"memory_mb"`
 	Tasks  int `json:"tasks"`             // processes and threads
 	Disk   int `json:"disk_mb,omitempty"` // GRP-02: disk space of its websites (0 = no limit)
+	// GRP-04: disk speed of its websites together, read and write each (0 = no limit)
+	IOMBps int `json:"io_mbps,omitempty"` // MB per second
+	IOPS   int `json:"iops,omitempty"`    // operations per second
 }
 
 // Group is a group with its limits, its websites and what it uses now.
@@ -38,6 +41,9 @@ type Group struct {
 	// CPUUsec is the CPU time the group's websites used since its slice started, in microseconds (-1 when unknown).
 	// Two readings a while apart give the CPU share in between.
 	CPUUsec int64 `json:"cpu_usage_usec"`
+	// GRP-04: bytes read and written by the group's websites since its slice started (-1 when unknown)
+	IORead  int64 `json:"io_read_bytes"`
+	IOWrite int64 `json:"io_write_bytes"`
 }
 
 var groupNameRe = regexp.MustCompile(`^[a-z0-9]{1,24}$`)
@@ -48,7 +54,15 @@ const (
 	GroupMinMemory = 128
 	GroupMinTasks  = 64
 	GroupMaxTasks  = 65536
+	GroupMinIOMBps = 1 // GRP-04
+	GroupMaxIOMBps = 100000
+	GroupMinIOPS   = 50
+	GroupMaxIOPS   = 10000000
 )
+
+// ioDevice is the path whose block device the disk speed limits apply to: the root file system, which holds the
+// websites' files and databases (as the disk limit, GRP-02). systemd finds the whole disk behind it.
+const ioDevice = "/"
 
 // GroupSlice is the systemd slice of a group (systemd puts it inside npgroup.slice).
 func GroupSlice(name string) string { return "npgroup-" + name + ".slice" }
@@ -113,17 +127,48 @@ func (m *Manager) checkGroup(name string, l GroupLimits) error {
 	if l.Disk != 0 && (l.Disk < GroupMinDisk || l.Disk > GroupMaxDisk) {
 		return fmt.Errorf("%w: disk_mb must be 0 (no limit) or %d-%d", ErrBadInput, GroupMinDisk, GroupMaxDisk)
 	}
+	if l.IOMBps != 0 && (l.IOMBps < GroupMinIOMBps || l.IOMBps > GroupMaxIOMBps) {
+		return fmt.Errorf("%w: io_mbps must be 0 (no limit) or %d-%d", ErrBadInput, GroupMinIOMBps, GroupMaxIOMBps)
+	}
+	if l.IOPS != 0 && (l.IOPS < GroupMinIOPS || l.IOPS > GroupMaxIOPS) {
+		return fmt.Errorf("%w: iops must be 0 (no limit) or %d-%d", ErrBadInput, GroupMinIOPS, GroupMaxIOPS)
+	}
 	return nil
 }
 
 // sliceProps are the systemd properties of a group's slice.
 func sliceProps(l GroupLimits) []string {
-	return []string{
+	return append([]string{
 		fmt.Sprintf("CPUQuota=%d%%", l.CPU),
 		fmt.Sprintf("MemoryMax=%dM", l.Memory),
 		"MemorySwapMax=0",
 		fmt.Sprintf("TasksMax=%d", l.Tasks),
+	}, ioProps(l)...)
+}
+
+// ioProps are the disk speed limits of a slice (GRP-04), read and write each; none when not limited.
+func ioProps(l GroupLimits) []string {
+	var p []string
+	if l.IOMBps > 0 {
+		p = append(p, fmt.Sprintf("IOReadBandwidthMax=%s %dM", ioDevice, l.IOMBps), fmt.Sprintf("IOWriteBandwidthMax=%s %dM", ioDevice, l.IOMBps))
 	}
+	if l.IOPS > 0 {
+		p = append(p, fmt.Sprintf("IOReadIOPSMax=%s %d", ioDevice, l.IOPS), fmt.Sprintf("IOWriteIOPSMax=%s %d", ioDevice, l.IOPS))
+	}
+	return p
+}
+
+// runtimeProps are the properties set on a running slice: its limits, and an empty value for a disk speed limit it
+// had before but no longer has (an empty value removes the earlier one).
+func runtimeProps(prev, l GroupLimits) []string {
+	p := sliceProps(l)
+	if prev.IOMBps > 0 && l.IOMBps == 0 {
+		p = append(p, "IOReadBandwidthMax=", "IOWriteBandwidthMax=")
+	}
+	if prev.IOPS > 0 && l.IOPS == 0 {
+		p = append(p, "IOReadIOPSMax=", "IOWriteIOPSMax=")
+	}
+	return p
 }
 
 // SliceUnit renders the slice unit of a group.
@@ -164,8 +209,9 @@ func (m *Manager) Groups() ([]Group, error) {
 		if quota {
 			du = disk[name]
 		}
+		rd, wr := m.groupIO(name)
 		out = append(out, Group{Name: name, GroupLimits: l, Sites: sites, MemUsed: m.groupMem(name), DiskUsed: du,
-			CPUUsec: m.groupCPU(name)})
+			CPUUsec: m.groupCPU(name), IORead: rd, IOWrite: wr})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
@@ -185,6 +231,32 @@ func (m *Manager) groupCPU(name string) int64 {
 		}
 	}
 	return -1
+}
+
+// groupIO is what a group's slice read and wrote in bytes, summed over the disks in its io.stat (-1, -1 when
+// unknown, e.g. nothing runs in it yet or the io controller is off).
+func (m *Manager) groupIO(name string) (int64, int64) {
+	b, err := os.ReadFile(filepath.Join(m.cgroupRoot(), "npgroup.slice", GroupSlice(name), "io.stat"))
+	if err != nil {
+		return -1, -1
+	}
+	var rd, wr int64
+	for _, line := range strings.Split(string(b), "\n") {
+		for _, f := range strings.Fields(line) {
+			k, v, ok := strings.Cut(f, "=")
+			n, err := strconv.ParseInt(v, 10, 64)
+			if !ok || err != nil || n < 0 {
+				continue
+			}
+			switch k {
+			case "rbytes":
+				rd += n
+			case "wbytes":
+				wr += n
+			}
+		}
+	}
+	return rd, wr
 }
 
 // groupMem is the memory a group's slice uses now in MB (-1 when unknown, e.g. nothing runs in it yet).
@@ -240,7 +312,7 @@ func (m *Manager) SetGroup(ctx context.Context, name string, l GroupLimits) erro
 		return fmt.Errorf("systemctl daemon-reload: %s", tail(out))
 	}
 	// a slice that already runs websites takes its new limits now (the unit file keeps them after a reboot)
-	args := append([]string{"set-property", "--runtime", GroupSlice(name)}, sliceProps(l)...)
+	args := append([]string{"set-property", "--runtime", GroupSlice(name)}, runtimeProps(prev, l)...)
 	if out, err := m.fw.Host(ctx, nil, "systemctl", args...); err != nil {
 		undo()
 		return fmt.Errorf("systemctl set-property: %s", tail(out))
@@ -258,7 +330,7 @@ func (m *Manager) SetGroup(ctx context.Context, name string, l GroupLimits) erro
 	if err != nil {
 		undo()
 		if hadPrev {
-			_, _ = m.fw.Host(ctx, nil, "systemctl", append([]string{"set-property", "--runtime", GroupSlice(name)}, sliceProps(prev)...)...)
+			_, _ = m.fw.Host(ctx, nil, "systemctl", append([]string{"set-property", "--runtime", GroupSlice(name)}, runtimeProps(l, prev)...)...)
 		}
 		return err
 	}
