@@ -343,7 +343,8 @@ func TestExtensionGroups(t *testing.T) {
 	g, err := x.host.Groups(ctx)
 	if err != nil || len(g) != 1 || g[0].Name != "a1" || g[0].Memory != 1024 || g[0].CPU != 100 || g[0].Tasks != 256 || g[0].MemUsed != 300 || g[0].Disk != 5120 || g[0].DiskUsed != 1200 || g[0].CPUUsec != 7250000 || len(g[0].Sites) != 1 ||
 		g[0].IOMBps != 20 || g[0].IOPS != 400 || g[0].IORead != 1048576 || g[0].IOWrite != 2097152 ||
-		g[0].Inodes != 50000 || g[0].InodesUsed != 3021 {
+		g[0].Inodes != 50000 || g[0].InodesUsed != 3021 ||
+		g[0].Hits != (ext.LimitHits{MemoryMax: 12, OOMKills: 1, CPUThrottled: 7, CPUThrottledUsec: 350000, TasksMax: -1}) {
 		t.Fatalf("groups %+v %v", g, err)
 	}
 	if err := x.host.SetGroup(ctx, "a2", ext.GroupLimits{CPU: 150, Memory: 2048, Tasks: 512, Disk: 10240, IOMBps: 50, IOPS: 1000, Inodes: 200000}); err != nil {

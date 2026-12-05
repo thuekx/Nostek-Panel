@@ -3,6 +3,15 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.70.0] — 2026-12-06
+
+### For programs built on the panel (developers)
+Nothing new appears in the panel by itself in this release: no new menu or button.
+- **Limit hits per website group** (GRP-05): a website group now also reports how often its websites ran into its
+  limits: memory full (memory had to be freed, or a process was stopped for lack of memory), CPU held back, and
+  processes refused. A program can show this to the person running the websites, so a slow website or an error can
+  be traced to a limit. Design: [grp-05.md](docs/design/grp-05.md).
+
 ## [1.69.0] — 2026-12-06
 
 ### For programs built on the panel (developers)

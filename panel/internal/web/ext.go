@@ -327,7 +327,9 @@ func (h extHost) Groups(ctx context.Context) ([]ext.Group, error) {
 	for _, g := range list {
 		out = append(out, ext.Group{Name: g.Name, GroupLimits: ext.GroupLimits{CPU: g.CPU, Memory: g.Memory, Tasks: g.Tasks, Disk: g.Disk,
 			IOMBps: g.IOMBps, IOPS: g.IOPS, Inodes: g.Inodes}, Sites: g.Sites, MemUsed: g.MemUsed, DiskUsed: g.DiskUsed, CPUUsec: g.CPUUsec,
-			IORead: g.IORead, IOWrite: g.IOWrite, InodesUsed: g.InodesUsed})
+			IORead: g.IORead, IOWrite: g.IOWrite, InodesUsed: g.InodesUsed,
+			Hits: ext.LimitHits{MemoryMax: g.MemoryMaxEvents, OOMKills: g.OOMKills, CPUThrottled: g.CPUThrottled,
+				CPUThrottledUsec: g.CPUThrottledUsec, TasksMax: g.TasksMaxEvents}})
 	}
 	return out, nil
 }
