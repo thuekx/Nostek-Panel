@@ -67,6 +67,15 @@ Website pages:
   a plain note, never an empty green chart. The attribution "IP data by DB-IP.com (CC BY 4.0)" is shown under every
   country chart, as the licence asks.
 
+## DASH-03: chart text size (v1.70.1, 2026-12-06)
+A line chart is drawn in its own units (640 wide) and scaled to its card, so on a 1500 px card its 11-unit numbers
+showed at about 25 px, and the y numbers (right-aligned in a 46-unit margin) were cut off when long ("488.3 KB/s").
+Now: `app.js` sets `--k` (chart units per screen pixel) on every `svg.ch-line` on load, after a live refresh and on
+resize, and the CSS draws axis text at `calc(11px * var(--k))`, so it shows at 11 px everywhere. The y numbers sit
+inside the plot, above their grid line at the left edge, drawn after the lines with a halo in the card colour; every
+second one is hidden on a phone, like the time labels. The scale top is four round steps (1, 1.5, 2, 2.5, 3, 4, 5, 6,
+8 × 10^k; for bytes × 1024^k, `Line.Binary`), and the panel's axis numbers are short (`axisBytes`, `axisCount`).
+
 ## Tests
 - `panel/internal/chart/chart_test.go`: gauge clamp and grey unknown, donut shares, gaps and escaping, line gaps,
   hover text, auto scale, sparkline, hour strip.

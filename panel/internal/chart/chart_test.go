@@ -2,6 +2,7 @@ package chart
 
 import (
 	"math"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -77,8 +78,19 @@ func TestLine(t *testing.T) {
 		t.Error("empty line")
 	}
 	auto := string(Line{Labels: []string{"a", "b"}, Series: []Series{{Name: "r", Class: "k1", Values: []float64{3, 7}}}}.Draw())
-	if !strings.Contains(auto, `>10<`) {
+	if !strings.Contains(auto, `>8<`) || !strings.Contains(auto, `>2<`) {
 		t.Errorf("auto scale: %s", auto)
+	}
+	// DASH-03: the y numbers sit inside the plot (no left margin to cut them off), bytes step in round KB / MB
+	if !strings.Contains(auto, `class="ch-axis ch-y" x="4" y="14">8<`) {
+		t.Error("y numbers not inside the plot")
+	}
+	kb := func(v float64) string { return strconv.FormatFloat(v/1024, 'f', -1, 64) + "K" }
+	bin := string(Line{Labels: []string{"a", "b"}, Binary: true, AxisFn: kb, Series: []Series{{Name: "n", Class: "k1", Values: []float64{0, 450 * 1024}}}}.Draw())
+	for _, want := range []string{`>600K<`, `>450K<`, `>300K<`, `>150K<`} {
+		if !strings.Contains(bin, want) {
+			t.Errorf("binary scale lacks %q: %s", want, bin)
+		}
 	}
 }
 

@@ -160,6 +160,7 @@ type Line struct {
 	Width  float64  // drawing width in SVG units (0 = 640); a narrow card draws narrower so its text stays legible
 	Aria   string
 	AxisFn func(float64) string // the axis numbers; nil = number + Unit
+	Binary bool                 // the values are bytes: the scale steps are round in KB / MB / GB (1024)
 }
 
 // nice rounds a top value up to 1, 2, 2.5 or 5 times a power of ten.
@@ -176,10 +177,34 @@ func nice(v float64) float64 {
 	return 10 * p
 }
 
+// niceTop is the top of the scale: gridLines equal round steps (1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 times a power of ten, of 1024^k
+// for bytes) that hold v, so every axis number is short and round (DASH-03).
+func niceTop(v float64, binary bool) float64 {
+	unit := 1.0
+	if binary {
+		for v/unit >= 1024 {
+			unit *= 1024
+		}
+	}
+	step := v / unit / gridLines
+	if step <= 0 {
+		return gridLines * unit
+	}
+	p := math.Pow(10, math.Floor(math.Log10(step)))
+	for _, m := range []float64{1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10} {
+		if step <= m*p+1e-9 {
+			return m * p * gridLines * unit
+		}
+	}
+	return 10 * p * gridLines * unit
+}
+
+// The y axis numbers sit inside the plot, above their grid line at the left edge, so a long number ("500 KB/s")
+// never needs a margin and is never cut off; the page keeps every chart text at one size on screen (CSS --k).
 const (
 	lw, lh           = 640.0, 200.0
-	padL, padR, padT = 46.0, 10.0, 10.0
-	padB             = 24.0
+	padL, padR, padT = 2.0, 4.0, 18.0
+	padB             = 26.0
 	plotW, plotH     = lw - padL - padR, lh - padT - padB
 	gridLines        = 4
 	defaultTicks     = 6
@@ -206,8 +231,9 @@ func (o Line) Draw() template.HTML {
 				}
 			}
 		}
-		top = nice(top * 1.1)
+		top = niceTop(top*1.05, o.Binary)
 	}
+	var yl strings.Builder // the y numbers, drawn over the lines (with a halo) so a line never hides them
 	axis := o.AxisFn
 	if axis == nil {
 		axis = func(v float64) string { return num(v) + o.Unit }
@@ -215,10 +241,14 @@ func (o Line) Draw() template.HTML {
 	for i := 0; i <= gridLines; i++ {
 		y := padT + plotH*float64(i)/gridLines
 		fmt.Fprintf(&b, `<line class="ch-grid" x1="%s" x2="%s" y1="%s" y2="%s"/>`, num(padL), num(lw-padR), num(y), num(y))
-		fmt.Fprintf(&b, `<text class="ch-axis" x="%s" y="%s" text-anchor="end">%s</text>`, num(padL-6), num(y+4), esc(axis(top*float64(gridLines-i)/gridLines)))
+		ycls := "ch-axis ch-y"
+		if i%2 == 1 {
+			ycls += " ch-y2" // every second number, left out on a phone
+		}
+		fmt.Fprintf(&yl, `<text class="%s" x="%s" y="%s">%s</text>`, ycls, num(padL+2), num(y-4), esc(axis(top*float64(gridLines-i)/gridLines)))
 	}
 	if n == 0 {
-		b.WriteString(`</svg>`)
+		b.WriteString(yl.String() + `</svg>`)
 		return template.HTML(b.String())
 	}
 	x := func(i int) float64 {
@@ -240,6 +270,8 @@ func (o Line) Draw() template.HTML {
 		anchor, cls := "middle", "ch-axis ch-x"
 		if i == 0 {
 			anchor = "start"
+		} else if i == n-1 {
+			anchor = "end"
 		}
 		if k%2 == 1 {
 			cls += " ch-x2" // every second time label, left out on a phone
@@ -290,6 +322,7 @@ func (o Line) Draw() template.HTML {
 			fmt.Fprintf(&b, `<path class="ch-ln %s" d="%s" pathLength="100" data-line="1"/>`, cls, p)
 		}
 	}
+	b.WriteString(yl.String())
 	// hover columns: crosshair + native tooltip with every value at that time
 	cw := plotW
 	if n > 1 {
