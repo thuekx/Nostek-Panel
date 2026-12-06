@@ -15,6 +15,7 @@ Nothing new appears in the panel by itself in this release: no new menu or butto
   role it allows, and lock, delete or act as the users it says that user looks after (for example someone who
   sells hosting to their own customers). Admins and the user itself are never affected; acting keeps its rules
   (two-factor login, one hour, audit). Design: [ext-05.md](docs/design/ext-05.md).
+
 ## [1.70.1] — 2026-12-06
 
 ### Fixed
