@@ -29,8 +29,11 @@ func (s *Server) actorOf(sess *store.Session, u *store.User) (actor *store.User,
 		return nil, true
 	}
 	a, err := s.st.UserByID(sess.Actor)
-	if err != nil || a.Role != ext.RoleAdmin || a.Disabled || a.OrgID != u.OrgID || u.Role == ext.RoleAdmin ||
-		s.now().Sub(sess.CreatedAt) > actTTL {
+	if err != nil || a.Disabled || a.OrgID != u.OrgID || u.Role == ext.RoleAdmin || s.now().Sub(sess.CreatedAt) > actTTL {
+		return nil, false
+	}
+	// an admin, or a user that still manages u (EXT-05)
+	if a.Role != ext.RoleAdmin && (s.ext.Manages == nil || !s.ext.Manages(extUser(a), extUser(u))) {
 		return nil, false
 	}
 	return a, true

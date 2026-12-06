@@ -619,7 +619,7 @@ func (s *Server) audit1(u *store.User, r *http.Request, action, detail string) {
 	}
 	if sess := sessOf(r); sess != nil && sess.UserID == u.ID {
 		if by := s.actingFor(r); by != "" { // ACT-01: what an admin did as this user names the admin too
-			detail = strings.TrimSpace(detail + " (acting admin " + by + ")")
+			detail = strings.TrimSpace(detail + " (acting: " + by + ")")
 		}
 	}
 	_ = s.st.Audit(u.OrgID, u.ID, u.Email, action, detail, s.clientIP(r))

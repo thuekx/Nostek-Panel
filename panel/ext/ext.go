@@ -179,6 +179,13 @@ type Extensions struct {
 	Routes []Route
 	// Menu gives the extra menu entries for u.
 	Menu func(u User) []MenuItem
+	// MayMakeUser decides whether manager, who is not an admin, may make a user of role with Host.NewUser (EXT-05).
+	// nil means only admins make users. An admin is never made this way.
+	MayMakeUser func(manager User, role string) bool
+	// Manages decides whether manager, who is not an admin, may lock, delete and act as target with Host.SetLocked,
+	// Host.DeleteUser and Host.ActAs (EXT-05). nil means only admins do. An admin, or the manager itself, is never a
+	// target. Acting keeps its rules: two-factor login, one hour, and the audit names the acting user.
+	Manages func(manager, target User) bool
 }
 
 // AdminOnly are website actions only admins may use, whatever Access allows: they reach outside the website

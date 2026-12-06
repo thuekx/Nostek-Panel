@@ -81,5 +81,6 @@ after AUTH-02
 ├── GRP-04 disk speed and file count per website group (extension point) ● LIVE v1.69.0 (with v1.70.0 2026-12-06)
 ├── GRP-05 limit hits per website group (extension point) ● LIVE v1.70.0 (2026-12-06)
 ├── DASH-03 chart numbers at one size, none cut off ✓ BUILT v1.70.1 2026-12-06
-└── UPD-04 a release whose panel image is not ready yet waits calmly as "being prepared" ✓ BUILT v1.70.2 2026-12-06
+├── UPD-04 a release whose panel image is not ready yet waits calmly as "being prepared" ✓ BUILT v1.70.2 2026-12-06
+└── EXT-05 users looked after by other users (extension point) ◐ BUILT v1.71.0
 ```

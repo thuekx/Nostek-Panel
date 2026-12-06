@@ -199,8 +199,8 @@ func (h extHost) Audit(r *http.Request, action, detail string) {
 }
 
 func (h extHost) NewUser(r *http.Request, email, role string) (int64, string, error) {
-	admin := userOf(r)
-	if admin == nil || admin.Role != ext.RoleAdmin {
+	admin := userOf(r) // the admin, or a user the extension lets make users (EXT-05)
+	if admin == nil || (admin.Role != ext.RoleAdmin && (h.s.ext.MayMakeUser == nil || !h.s.ext.MayMakeUser(extUser(admin), role))) {
 		return 0, "", errors.New("only an admin makes users")
 	}
 	email = strings.ToLower(strings.TrimSpace(email))
@@ -231,9 +231,11 @@ func (h extHost) NewUser(r *http.Request, email, role string) (int64, string, er
 	return u.ID, "/reveal/" + tok, nil
 }
 
+// target is the user id that the signed-in user of r may change: an admin may change any user of its organisation
+// but another admin; a user that is not an admin only the users the extension says it manages (EXT-05).
 func (h extHost) target(r *http.Request, id int64) (*store.User, *store.User, error) {
 	admin := userOf(r)
-	if admin == nil || admin.Role != ext.RoleAdmin {
+	if admin == nil || (admin.Role != ext.RoleAdmin && h.s.ext.Manages == nil) {
 		return nil, nil, errors.New("only an admin changes users")
 	}
 	u, err := h.s.st.UserByID(id)
@@ -242,6 +244,12 @@ func (h extHost) target(r *http.Request, id int64) (*store.User, *store.User, er
 	}
 	if u.Role == ext.RoleAdmin {
 		return nil, nil, store.ErrAdmin
+	}
+	if u.ID == admin.ID {
+		return nil, nil, store.ErrNotFound
+	}
+	if admin.Role != ext.RoleAdmin && !h.s.ext.Manages(extUser(admin), extUser(u)) {
+		return nil, nil, store.ErrNotFound
 	}
 	return admin, u, nil
 }

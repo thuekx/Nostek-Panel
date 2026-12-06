@@ -26,6 +26,9 @@ type testExt struct {
 	host   ext.Host
 	events []string
 	asked  []ext.Request
+	// EXT-05: with delegate, role "reseller" makes "customer" users and manages the ones it made
+	delegate bool
+	made     map[int64]int64 // user id -> the user that made it
 }
 
 func (x *testExt) extensions() ext.Extensions {
@@ -52,6 +55,12 @@ func (x *testExt) extensions() ext.Extensions {
 			defer x.mu.Unlock()
 			x.events = append(x.events, string(ev)+" "+u.Email+" "+site)
 		},
+		MayMakeUser: func(m ext.User, role string) bool { return x.delegate && m.Role == "reseller" && role == "customer" },
+		Manages: func(m, t ext.User) bool {
+			x.mu.Lock()
+			defer x.mu.Unlock()
+			return x.delegate && x.made[t.ID] == m.ID
+		},
 		Menu: func(u ext.User) []ext.MenuItem {
 			if u.Admin() {
 				return []ext.MenuItem{{Href: "/x/hm/hello", Label: "Accounts"}, {Href: "/elsewhere", Label: "Bad"}}
@@ -69,6 +78,14 @@ func (x *testExt) extensions() ext.Extensions {
 				if err != nil {
 					http.Error(w, err.Error(), 422)
 					return
+				}
+				if u, ok := x.host.User(r); ok {
+					x.mu.Lock()
+					if x.made == nil {
+						x.made = map[int64]int64{}
+					}
+					x.made[id] = u.ID
+					x.mu.Unlock()
 				}
 				fmt.Fprintf(w, "id=%d link=%s", id, link)
 			}},
@@ -410,7 +427,7 @@ func TestExtensionActAs(t *testing.T) {
 		t.Fatalf("act: %d %s", code, h.Get("Location"))
 	}
 	code, body, _ := e.get(e.c, "/sites")
-	if code != 200 || !strings.Contains(body, "You are acting as cust@example.test (admin admin@example.test)") || !strings.Contains(body, `action="/act/return"`) {
+	if code != 200 || !strings.Contains(body, "You are acting as cust@example.test (signed in: admin@example.test)") || !strings.Contains(body, `action="/act/return"`) {
 		t.Fatalf("acting page %d: %s", code, body)
 	}
 	if code, _, _ := e.get(e.c, "/settings"); code != 404 {
@@ -441,7 +458,7 @@ func TestExtensionActAs(t *testing.T) {
 		got = append(got, a.Email+" "+a.Action+" "+a.Detail)
 	}
 	all := strings.Join(got, "\n")
-	for _, want := range []string{"admin@example.test user.act cust@example.test", "cust@example.test hm.note hello (acting admin admin@example.test)",
+	for _, want := range []string{"admin@example.test user.act cust@example.test", "cust@example.test hm.note hello (acting: admin@example.test)",
 		"admin@example.test user.act.end cust@example.test"} {
 		if !strings.Contains(all, want) {
 			t.Errorf("audit lacks %q:\n%s", want, all)
@@ -500,5 +517,108 @@ func TestExtensionTrash(t *testing.T) {
 	defer f.mu.Unlock()
 	if len(f.restored) != 1 || f.restored[0] != "shop-id.1764600000" {
 		t.Fatalf("agent restores %v", f.restored)
+	}
+}
+
+// EXT-05: a user that is not an admin makes, locks and acts as users only where the extension says so.
+func TestExtensionDelegatedUsers(t *testing.T) {
+	e := newEnv(t)
+	e.withAgent()
+	x := &testExt{}
+	if err := e.srv.SetExtensions(x.extensions()); err != nil {
+		t.Fatal(err)
+	}
+	e.setupAdmin(e.c, "admin@example.test")
+	mk := func(c *http.Client, email, role, from string) (string, string, int) {
+		code, out, _ := e.post(c, "/x/hm/make", url.Values{"email": {email}, "role": {role}}, from)
+		m := regexp.MustCompile(`id=(\d+) link=(/reveal/\S+)`).FindStringSubmatch(out)
+		if m == nil {
+			return "", "", code
+		}
+		return m[1], m[2], code
+	}
+	r1id, link, _ := mk(e.c, "r1@example.test", "reseller", "/x/hm/hello")
+	r1 := e.client()
+	e.signInNew(r1, "r1@example.test", link)
+	r2id, link, _ := mk(e.c, "r2@example.test", "reseller", "/x/hm/hello")
+	r2 := e.client()
+	e.signInNew(r2, "r2@example.test", link)
+	_ = r2id
+
+	// without the hooks' consent nothing changes: a reseller makes no users
+	if _, _, code := mk(r1, "c0@example.test", "customer", "/x/hm/hello"); code != 422 {
+		t.Fatalf("reseller made a user without delegation: %d", code)
+	}
+	x.delegate = true
+	c1, link, code := mk(r1, "c1@example.test", "customer", "/x/hm/hello")
+	if code != 200 || c1 == "" {
+		t.Fatalf("reseller makes a customer: %d", code)
+	}
+	cust := e.client()
+	e.signInNew(cust, "c1@example.test", link)
+	// only the roles the extension allows: never another reseller, never an admin
+	for _, role := range []string{"reseller", "admin"} {
+		if _, _, code := mk(r1, "x-"+role+"@example.test", role, "/x/hm/hello"); code != 422 {
+			t.Errorf("reseller made role %s: %d", role, code)
+		}
+	}
+	// a customer is made in the reseller's organisation
+	u, _ := e.st.UserByEmail("c1@example.test")
+	admin, _ := e.st.UserByEmail("admin@example.test")
+	if u.OrgID != admin.OrgID || u.Role != "customer" {
+		t.Fatalf("customer %+v", u)
+	}
+
+	// lock: only its own customer; never an admin, itself or another reseller's customer
+	for _, c := range []struct {
+		who  *http.Client
+		id   string
+		want int
+	}{{r2, c1, 422}, {r1, "1", 422}, {r1, r1id, 422}, {r1, r2id, 422}, {r1, c1, 200}} {
+		if code, _, _ := e.post(c.who, "/x/hm/lock", url.Values{"id": {c.id}, "on": {"1"}}, "/x/hm/hello"); code != c.want {
+			t.Errorf("lock %s: %d, want %d", c.id, code, c.want)
+		}
+	}
+	if code, _, h := e.get(cust, "/sites"); code != 303 || h.Get("Location") != "/login" {
+		t.Errorf("locked customer still in: %d", code)
+	}
+	e.post(r1, "/x/hm/lock", url.Values{"id": {c1}, "on": {"0"}}, "/x/hm/hello")
+
+	// act as: the other reseller cannot; its own reseller can, with a banner, and returns to itself
+	if code, _, _ := e.post(r2, "/x/hm/act", url.Values{"id": {c1}}, "/x/hm/hello"); code != 422 {
+		t.Errorf("another reseller acts: %d", code)
+	}
+	if code, _, h := e.post(r1, "/x/hm/act", url.Values{"id": {c1}}, "/x/hm/hello"); code != 303 || h.Get("Location") != "/" {
+		t.Fatalf("act: %d", code)
+	}
+	if code, body, _ := e.get(r1, "/sites"); code != 200 || !strings.Contains(body, "c1@example.test") || !strings.Contains(body, "r1@example.test") {
+		t.Fatalf("acting page %d", code)
+	}
+	if code, _, _ := e.post(r1, "/act/return", url.Values{}, "/sites"); code != 303 {
+		t.Fatalf("return: %d", code)
+	}
+	if code, body, _ := e.get(r1, "/x/hm/hello"); code != 200 || !strings.Contains(body, "hello r1@example.test") {
+		t.Fatalf("after return: %d %s", code, body)
+	}
+	// when the reseller no longer manages the customer, its acting session ends
+	if code, _, _ := e.post(r1, "/x/hm/act", url.Values{"id": {c1}}, "/x/hm/hello"); code != 303 {
+		t.Fatalf("act again: %d", code)
+	}
+	x.mu.Lock()
+	x.made = nil
+	x.mu.Unlock()
+	if code, _, h := e.get(r1, "/sites"); code != 303 || h.Get("Location") != "/login" {
+		t.Errorf("acting without managing: %d %s", code, h.Get("Location"))
+	}
+	list, _ := e.st.AuditList(admin.OrgID, 50)
+	var got []string
+	for _, a := range list {
+		got = append(got, a.Email+" "+a.Action+" "+a.Detail)
+	}
+	for _, want := range []string{"r1@example.test user.create c1@example.test role customer", "r1@example.test user.lock c1@example.test",
+		"r1@example.test user.act c1@example.test"} {
+		if !strings.Contains(strings.Join(got, "\n"), want) {
+			t.Errorf("audit lacks %q", want)
+		}
 	}
 }
