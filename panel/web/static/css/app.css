@@ -561,7 +561,8 @@ pre.notes{white-space:pre-wrap;word-break:break-word;font:13px/1.55 ui-monospace
 .ch-legend b{font-weight:600;font-variant-numeric:tabular-nums}.ch-legend .lg-p{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--kc,var(--k6))}
 .ch-grid{stroke:var(--line);stroke-width:1}
-.ch-axis{fill:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.ch-axis{fill:var(--muted);font-size:calc(11px * var(--k,1));font-variant-numeric:tabular-nums}
+.ch-y{paint-order:stroke;stroke:var(--card);stroke-width:calc(3px * var(--k,1));stroke-linejoin:round}
 .ch-ln{fill:none;stroke:var(--kc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .ch-dot{fill:var(--kc);stroke:var(--card);stroke-width:2}
 .ch-area{stroke:none}
@@ -584,7 +585,7 @@ pre.notes{white-space:pre-wrap;word-break:break-word;font:13px/1.55 ui-monospace
 @media (max-width:1000px){.grid.dash-mid,.grid.dash-3{grid-template-columns:1fr}}
 @media (max-width:640px){.grid.dash-top{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.gauge-card{padding:12px 10px}
   .gauge-card .stat-head .pill,.gauge-card .h-ico,.gauge-card .g-foot,.gauge-card .g-link{display:none}.gauge-card .stat-head{margin-bottom:4px;font-size:12px}
-  .ch-line .ch-axis{font-size:16px}.ch-line .ch-x2{display:none}}
+  .ch-line .ch-x2,.ch-line .ch-y2{display:none}}
 .g-foot{margin-top:10px}.g-kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:12px;margin-bottom:0}
 .g-kv dt{color:var(--muted)}.g-kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}.g-link{display:inline-block;margin-top:8px}
 .dash-stack{display:grid;gap:16px;align-content:start}

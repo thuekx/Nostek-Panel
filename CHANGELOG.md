@@ -3,6 +3,16 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.70.1] — 2026-12-06
+
+### Fixed
+- **Chart numbers at a normal size** (DASH-03): on a wide screen the numbers along the edges of the line charts
+  (100%, 15:30, KB/s …) grew with the chart and looked much larger than the rest of the page; on a phone they
+  shrank. They now stay the same size as the other small text on every screen.
+- **Network chart numbers no longer cut off:** the numbers on the left of a chart now sit inside the chart, above
+  their line, so a long number like "600 KB/s" always fits. The scale steps are round numbers (0, 200 KB/s,
+  400 KB/s …, or 1.5k, 3k visits) instead of values like "488.3 KB/s".
+
 ## [1.70.0] — 2026-12-06
 
 ### For programs built on the panel (developers)

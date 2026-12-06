@@ -552,7 +552,18 @@
   // DASH-02: the SVG charts are drawn by the server; here they only grow in (gauges fill, donut parts sweep, lines
   // draw), parts marked data-load are fetched after the page, and the part marked data-live is fetched again every
   // few seconds while the page is visible. A failed refresh keeps the last data and says so on its time stamp.
+  // DASH-03: a chart is drawn in its own units and scaled to its card, so its text would grow with a wide card
+  // and shrink on a phone. --k (chart units per screen pixel) keeps the axis numbers at one size on screen.
+  function chartScale(root) {
+    Array.prototype.slice.call((root || document).querySelectorAll("svg.ch-line")).forEach(function (svg) {
+      var vb = svg.viewBox && svg.viewBox.baseVal, w = svg.getBoundingClientRect().width;
+      if (vb && vb.width && w > 0) svg.style.setProperty("--k", (vb.width / w).toFixed(3));
+    });
+  }
+  var chartResize = null;
+  window.addEventListener("resize", function () { clearTimeout(chartResize); chartResize = setTimeout(function () { chartScale(document); }, 120); });
   function chartsIn(root, animate) {
+    chartScale(root);
     var go = animate && !reduce && window.anime;
     Array.prototype.slice.call(root.querySelectorAll("[data-bar]")).forEach(function (el) {
       if (!go) el.style.width = Math.max(0, Math.min(100, parseInt(el.getAttribute("data-bar"), 10) || 0)) + "%";
