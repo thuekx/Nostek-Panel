@@ -250,6 +250,31 @@ func lastDay(p []agent.UsagePoint, now time.Time) []agent.UsagePoint {
 	return p[i:]
 }
 
+// axisBytes is a short axis number for bytes: whole steps without ".0" (0, 256 KB, 1.5 MB). DASH-03.
+func axisBytes(v float64) string {
+	if v <= 0 || math.IsNaN(v) {
+		return "0"
+	}
+	units := []string{"B", "KB", "MB", "GB", "TB"}
+	i := 0
+	for v >= 1024 && i < len(units)-1 {
+		v /= 1024
+		i++
+	}
+	return strconv.FormatFloat(math.Round(v*10)/10, 'f', -1, 64) + " " + units[i]
+}
+
+// axisCount is a short axis number for counts (1.5k, 20k, 1.2M).
+func axisCount(v float64) string {
+	switch {
+	case v >= 1e6:
+		return strconv.FormatFloat(math.Round(v/1e5)/10, 'f', -1, 64) + "M"
+	case v >= 1e4:
+		return strconv.FormatFloat(math.Round(v/1e2)/10, 'f', -1, 64) + "k"
+	}
+	return strconv.FormatFloat(math.Round(v), 'f', -1, 64)
+}
+
 // rate formats bytes per second.
 func rate(v float64) string {
 	if v < 0 || math.IsNaN(v) {
@@ -344,7 +369,12 @@ func (s *Server) usageCharts(u agent.Usage, days int, cpus, memMax float64, tr f
 		Series: []chart.Series{{Name: "CPU", Class: "k1", Values: cpu, Format: pct}, {Name: tr("dash.memory"), Class: "k3", Values: mem, Format: pct}}}.Draw()
 	haveUsage = true
 	if haveNet {
-		net = chart.Line{Labels: labels, Short: short, Area: true, Aria: tr("dash.net.title"), AxisFn: func(v float64) string { return size(int64(v)) + "/s" }, Ticks: 4, Width: 640,
+		net = chart.Line{Labels: labels, Short: short, Area: true, Aria: tr("dash.net.title"), Binary: true, AxisFn: func(v float64) string {
+			if v <= 0 {
+				return "0"
+			}
+			return axisBytes(v) + "/s"
+		}, Ticks: 4, Width: 640,
 			Series: []chart.Series{{Name: tr("dash.net.in"), Class: "k1", Values: rx, Format: rate}, {Name: tr("dash.net.out"), Class: "k2", Values: tx, Format: rate}}}.Draw()
 		for i := len(pts) - 1; i >= 0; i-- {
 			if pts[i].Net {
@@ -384,7 +414,7 @@ func (s *Server) trafficCharts(d *dashData, tv agent.Traffic, r *http.Request, t
 		vals[i] = float64(h.Requests)
 	}
 	count := func(v float64) string { return strconv.Itoa(int(v)) }
-	d.TrafficChart = chart.Line{Labels: labels, Area: true, Aria: tr("dash.tr.chart"), AxisFn: count, Ticks: 6, Width: 440,
+	d.TrafficChart = chart.Line{Labels: labels, Area: true, Aria: tr("dash.tr.chart"), AxisFn: axisCount, Ticks: 6, Width: 440,
 		Series: []chart.Series{{Name: tr("met.requests"), Class: "k1", Values: vals, Format: count}}}.Draw()
 	d.Requests = delta(tv.Today.Requests, tv.Yesterday.Requests, tr)
 	d.Visitors = delta(tv.Today.Visitors, tv.Yesterday.Visitors, tr)
@@ -516,7 +546,7 @@ func (s *Server) siteCharts(d *metricsData, v agent.Metrics, u *agent.Usage, tr 
 			labels[h] = d.Hours[h].Label
 			req[h] = float64(n)
 		}
-		d.TimeChart = chart.Line{Labels: labels, Area: true, AxisFn: count, Aria: tr("met.hours"),
+		d.TimeChart = chart.Line{Labels: labels, Area: true, AxisFn: axisCount, Aria: tr("met.hours"),
 			Series: []chart.Series{{Name: tr("met.requests"), Class: "k1", Values: req, Format: count}}}.Draw()
 	} else {
 		labels := make([]string, len(v.Days))
@@ -530,7 +560,7 @@ func (s *Server) siteCharts(d *metricsData, v agent.Metrics, u *agent.Usage, tr 
 			}
 			req[i], vis[i] = float64(x.Requests), float64(x.Visitors)
 		}
-		d.TimeChart = chart.Line{Labels: labels, Area: true, AxisFn: count, Aria: tr("met.days"),
+		d.TimeChart = chart.Line{Labels: labels, Area: true, AxisFn: axisCount, Aria: tr("met.days"),
 			Series: []chart.Series{{Name: tr("met.requests"), Class: "k1", Values: req, Format: count}, {Name: tr("met.visitors"), Class: "k3", Values: vis, Format: count}}}.Draw()
 		d.TwoSeries = true
 	}
@@ -571,15 +601,14 @@ func (s *Server) siteCharts(d *metricsData, v agent.Metrics, u *agent.Usage, tr 
 		mem[i] = float64(p.Mem)
 	}
 	pct := func(v float64) string { return strconv.FormatFloat(v, 'f', 1, 64) + "%" }
-	bytes := func(v float64) string { return size(int64(v)) }
 	d.CPUChart = chart.Line{Labels: labels, Max: 100, Unit: "%", Area: true, Ticks: 4, Width: 480, Short: short, Aria: "CPU",
 		Series: []chart.Series{{Name: "CPU", Class: "k1", Values: cpu, Format: pct}}}.Draw()
 	top := 0.0
 	if u.MemMax > 0 {
 		top = float64(u.MemMax)
 	}
-	d.MemChart = chart.Line{Labels: labels, Max: top, Area: true, Ticks: 4, Width: 480, Short: short, AxisFn: bytes, Aria: tr("use.mem"),
-		Series: []chart.Series{{Name: tr("use.mem"), Class: "k3", Values: mem, Format: bytes}}}.Draw()
+	d.MemChart = chart.Line{Labels: labels, Max: top, Area: true, Ticks: 4, Width: 480, Short: short, AxisFn: axisBytes, Binary: true, Aria: tr("use.mem"),
+		Series: []chart.Series{{Name: tr("use.mem"), Class: "k3", Values: mem, Format: func(v float64) string { return size(int64(v)) }}}}.Draw()
 }
 
 // shortLabel is the axis label of a point: the time for one day, the date for longer ranges (the hover keeps both).
