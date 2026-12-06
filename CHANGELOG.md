@@ -15,6 +15,15 @@ Nothing new appears in the panel by itself in this release: no new menu or butto
   role it allows, and lock, delete or act as the users it says that user looks after (for example someone who
   sells hosting to their own customers). Admins and the user itself are never affected; acting keeps its rules
   (two-factor login, one hour, audit). Design: [ext-05.md](docs/design/ext-05.md).
+## [1.70.2] — 2026-12-06
+
+### Fixed
+- **Settings → Update no longer shows an error for a release that is not ready for this server** (UPD-04): on a
+  server whose panel runs an image prepared elsewhere, a new release can be published before its image for this
+  server is ready. The page used to offer it and then stop with a red "not available yet" message. It now shows the
+  release as **being prepared**, with a short note that it appears ready to install as soon as it is ready, and
+  offers only releases that can be installed now. Nothing to do: open the page again later or press Check again.
+  Servers that build the panel themselves see no change.
 
 ## [1.70.1] — 2026-12-06
 

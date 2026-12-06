@@ -288,7 +288,7 @@ func TestStartUpdatePanelImage(t *testing.T) {
 	os.WriteFile(state, []byte(base+"panel_image=registry.example.com:5000/acme/panel\n"), 0o644)
 	h.fail = "manifest inspect"
 	_, err := m.StartUpdate(ctx, "v1.38.0", "", "", "")
-	if !errors.Is(err, ErrBadInput) || !strings.Contains(err.Error(), "panel image for v1.38.0 is not available yet") ||
+	if !errors.Is(err, ErrBadInput) || !strings.Contains(err.Error(), "v1.38.0 is still being prepared for this server") ||
 		!strings.Contains(err.Error(), "registry.example.com:5000/acme/panel:v1.38.0") {
 		t.Fatalf("missing image: %v", err)
 	}
@@ -331,5 +331,74 @@ func TestStartUpdatePanelImage(t *testing.T) {
 			}
 		}
 		os.Remove(filepath.Join(m.updr().dir(), "status"))
+	}
+}
+
+// UPD-04: with a panel image built elsewhere, a newer release whose image is not readable yet is marked Waiting; a
+// readable image is remembered, a missing one is asked again only after imgRetry or on "Check again".
+func TestUpdateInfoWaiting(t *testing.T) {
+	m, h, _, _ := updEnv(t)
+	ctx := context.Background()
+	state := filepath.Join(m.updr().varLib, "panel-01", "state")
+	base := "phase=APPLIED\ncommit=" + c137 + "\nrelease=v1.37.0\n"
+	inspects := func() int {
+		n := 0
+		for _, c := range h.calls {
+			if strings.Contains(c, "manifest inspect") {
+				n++
+			}
+		}
+		return n
+	}
+	waiting := func(v UpdateView) string {
+		var w []string
+		for _, r := range v.Releases {
+			if r.Waiting {
+				w = append(w, r.Tag)
+			}
+		}
+		return strings.Join(w, ",")
+	}
+
+	// built on this server: no check, nothing waits
+	if v := m.UpdateInfo(ctx, false); waiting(v) != "" || inspects() != 0 {
+		t.Fatalf("own build: %q %v", waiting(v), h.calls)
+	}
+
+	os.WriteFile(state, []byte(base+"panel_image=registry.example.com/acme/panel\n"), 0o644)
+	h.fail = "panel:v1.38.1"
+	v := m.UpdateInfo(ctx, false)
+	if waiting(v) != "v1.38.1" || inspects() != 2 {
+		t.Fatalf("first listing: %q %v", waiting(v), h.calls)
+	}
+	for _, r := range v.Releases {
+		if !r.Newer && r.Waiting {
+			t.Fatalf("an older release never waits: %+v", r)
+		}
+	}
+	// cached: no new registry call, same answer
+	if v := m.UpdateInfo(ctx, false); waiting(v) != "v1.38.1" || inspects() != 2 {
+		t.Fatalf("cached: %q %d", waiting(v), inspects())
+	}
+	// image published, "Check again": only the missing one is asked again
+	h.fail = ""
+	if v := m.UpdateInfo(ctx, true); waiting(v) != "" || inspects() != 3 {
+		t.Fatalf("check again: %q %d", waiting(v), inspects())
+	}
+	// a running update makes no registry call
+	os.MkdirAll(m.updr().dir(), 0o755)
+	m.updr().img = nil
+	h.calls = nil
+	lock, err := os.Create(filepath.Join(m.updr().dir(), "lock"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Close()
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(m.updr().dir(), "status"), []byte("phase=RUNNING\ntag=v1.38.1\nfrom=v1.37.0\n"), 0o644)
+	if v := m.UpdateInfo(ctx, false); v.Status == nil || !v.Status.Running || inspects() != 0 {
+		t.Fatalf("running: %+v %v", v.Status, h.calls)
 	}
 }
