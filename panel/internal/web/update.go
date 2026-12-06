@@ -27,7 +27,8 @@ type updateRelease struct {
 
 type updateData struct {
 	V       agent.UpdateView
-	Newer   []updateRelease
+	Newer   []updateRelease // can be installed now
+	Waiting []updateRelease // UPD-04: published, its panel image for this server is still being prepared
 	Older   []updateRelease
 	Err     string
 	Min     int
@@ -57,7 +58,9 @@ func (s *Server) updatePage(w http.ResponseWriter, r *http.Request) {
 		if !x.Published.IsZero() {
 			row.When = x.Published.In(s.loc()).Format("02 Jan 2006")
 		}
-		if x.Newer {
+		if x.Newer && x.Waiting {
+			d.Waiting = append(d.Waiting, row)
+		} else if x.Newer {
 			d.Newer = append(d.Newer, row)
 		} else if len(d.Older) < 3 {
 			d.Older = append(d.Older, row)
