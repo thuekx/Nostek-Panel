@@ -5,7 +5,7 @@
   <div class="avatar" aria-hidden="true">{{template "ico-cloud"}}</div>
   <div>
     <div class="stat-big small">{{t $l "upd.current" $v.Current}}</div>
-    <div class="row">{{if $d.Newer}}<span class="pill s-info">{{t $l "upd.available" (len $d.Newer)}}</span>{{else if not $v.Error}}<span class="pill s-ok">{{t $l "upd.latest"}}</span>{{end}}
+    <div class="row">{{if $d.Newer}}<span class="pill s-info">{{t $l "upd.available" (len $d.Newer)}}</span>{{else if $d.Waiting}}<span class="pill s-run">{{t $l "upd.preparing"}}</span>{{else if not $v.Error}}<span class="pill s-ok">{{t $l "upd.latest"}}</span>{{end}}
       <a class="ghost btn" href="/settings/update?fresh=1">{{t $l "upd.check"}}</a></div>
   </div>
 </section>
@@ -23,6 +23,7 @@
 {{end}}</pre></details>{{end}}
 </section>
 {{end}}
+{{if $d.Waiting}}<p class="banner info" id="waiting">{{t $l "upd.waiting" (index $d.Waiting 0).Tag}}</p>{{end}}
 {{if $v.Ready}}<p class="banner warn">{{t $l "upd.notready"}}</p><details class="tech"><summary>{{t $l "bak.details"}}</summary><pre class="logs">{{$v.Ready}}</pre></details>{{end}}
 {{if $d.Newer}}
 <section class="grid pair">
@@ -57,8 +58,9 @@
 {{end}}
 <section class="card wide tone c-violet" data-anim="card" id="notes">
   <h2>{{t $l "upd.notes"}}</h2>
-  {{if not (or $d.Newer $d.Older)}}<p class="muted">{{t $l "upd.none"}}</p>{{end}}
+  {{if not (or $d.Newer $d.Waiting $d.Older)}}<p class="muted">{{t $l "upd.none"}}</p>{{end}}
   <div data-pager="5">{{range $d.Newer}}<details class="tech" open data-pager-item><summary><b>{{.Name}}</b>{{if .When}} <span class="muted">· {{.When}}</span>{{end}} <span class="pill s-info">{{t $l "upd.new"}}</span></summary><pre class="notes">{{.Notes}}</pre></details>{{end}}
+  {{range $d.Waiting}}<details class="tech" data-pager-item><summary><b>{{.Name}}</b>{{if .When}} <span class="muted">· {{.When}}</span>{{end}} <span class="pill s-run">{{t $l "upd.prep"}}</span></summary><pre class="notes">{{.Notes}}</pre></details>{{end}}
   {{range $d.Older}}<details class="tech" data-pager-item><summary><b>{{.Name}}</b>{{if .When}} <span class="muted">· {{.When}}</span>{{end}}</summary><pre class="notes">{{.Notes}}</pre></details>{{end}}</div>
 </section>
 <p><a href="/help/changelog">{{t $l "help.log.open"}}</a> · <a href="/settings">{{t $l "sbk.back"}}</a></p>

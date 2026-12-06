@@ -52,6 +52,9 @@ type Release struct {
 	Notes     string    `json:"notes"`
 	Published time.Time `json:"published"`
 	Newer     bool      `json:"newer"`
+	// Waiting (UPD-04): a newer release whose panel image for this server is not readable yet (only on a server
+	// whose panel runs an image built elsewhere). The page offers it once the image is there.
+	Waiting bool `json:"waiting,omitempty"`
 }
 
 // UpdateStatus is the updater's last (or current) run.
@@ -88,7 +91,21 @@ type updater struct {
 	varLib string
 	host   HostRunner
 	client *http.Client
+	img    map[string]imgCheck // UPD-04: panel image check per release tag
 }
+
+// imgCheck is the last panel image check of one release: a readable image stays readable; a missing one is checked
+// again after imgRetry, or at once on "Check again".
+type imgCheck struct {
+	ok bool
+	at time.Time
+}
+
+const (
+	imgRetry = 5 * time.Minute
+	// imgMaxChecks caps the image checks one listing makes (newest releases first).
+	imgMaxChecks = 3
+)
 
 func (m *Manager) updr() *updater {
 	m.updOnce.Do(func() {
@@ -350,6 +367,9 @@ func (m *Manager) UpdateInfo(ctx context.Context, fresh bool) UpdateView {
 		jv := j.View()
 		v.Job = &jv
 	}
+	if (v.Status == nil || !v.Status.Running) && (v.Job == nil || v.Job.State != "running") {
+		u.markWaiting(ctx, v.Releases, fresh)
+	}
 	return v
 }
 
@@ -383,21 +403,74 @@ func (m *Manager) tagCommit(ctx context.Context, tag string) (string, error) {
 	return "", fmt.Errorf("%w: release %s was not found in the repository", ErrBadInput, tag)
 }
 
+// panelImage is the image repository PANEL-01 keeps when the panel runs an image built elsewhere ("" = the panel is
+// built on this server), or an error when the kept name is not valid.
+func (u *updater) panelImage() (string, error) {
+	img := u.pkgState("panel-01", "panel_image")
+	if img == "" || img == "none" {
+		return "", nil
+	}
+	if !imageRepoRe.MatchString(img) {
+		return "", fmt.Errorf("%w: the panel image name kept by PANEL-01 is not valid; nothing was changed", ErrBadInput)
+	}
+	return img, nil
+}
+
+// imageReadable asks the registry, with this server's own login, whether img:tag exists, and keeps the answer.
+func (u *updater) imageReadable(ctx context.Context, img, tag string, wait time.Duration) bool {
+	cctx, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	_, err := u.host.Host(cctx, nil, "docker", "--config", "/root/.docker", "manifest", "inspect", img+":"+tag)
+	u.mu.Lock()
+	if u.img == nil {
+		u.img = map[string]imgCheck{}
+	}
+	u.img[tag] = imgCheck{ok: err == nil, at: time.Now()}
+	u.mu.Unlock()
+	return err == nil
+}
+
+// markWaiting (UPD-04) sets Waiting on the newer releases whose panel image this server cannot read yet, so the page
+// offers only releases that can be installed. A readable image is remembered; a missing one is asked again after
+// imgRetry or when fresh is set. At most imgMaxChecks registry calls per listing; a release past that stays offered
+// and the start still checks it (UPD-03).
+func (u *updater) markWaiting(ctx context.Context, rel []Release, fresh bool) {
+	img, err := u.panelImage()
+	if img == "" || err != nil {
+		return
+	}
+	checks := 0
+	for i := range rel {
+		if !rel[i].Newer {
+			continue
+		}
+		u.mu.Lock()
+		c, seen := u.img[rel[i].Tag]
+		u.mu.Unlock()
+		switch {
+		case seen && c.ok:
+			continue
+		case seen && !fresh && time.Since(c.at) < imgRetry:
+			rel[i].Waiting = true
+			continue
+		case checks >= imgMaxChecks:
+			continue
+		}
+		checks++
+		rel[i].Waiting = !u.imageReadable(ctx, img, rel[i].Tag, 15*time.Second)
+	}
+}
+
 // panelImageReady (UPD-03): on a server whose panel runs an image built elsewhere (PANEL-01 state panel_image), the
 // update starts only when that image already exists for the release and this server can read it with its own
 // registry login. Without the check, the update stops the panel, fails on the pull and rolls back.
 func (u *updater) panelImageReady(ctx context.Context, tag string) error {
-	img := u.pkgState("panel-01", "panel_image")
-	if img == "" || img == "none" {
-		return nil
+	img, err := u.panelImage()
+	if img == "" || err != nil {
+		return err
 	}
-	if !imageRepoRe.MatchString(img) {
-		return fmt.Errorf("%w: the panel image name kept by PANEL-01 is not valid; nothing was changed", ErrBadInput)
-	}
-	cctx, cancel := context.WithTimeout(ctx, 45*time.Second)
-	defer cancel()
-	if _, err := u.host.Host(cctx, nil, "docker", "--config", "/root/.docker", "manifest", "inspect", img+":"+tag); err != nil {
-		return fmt.Errorf("%w: the panel image for %s is not available yet (%s:%s cannot be read with this server's registry login); nothing was changed. Start the update again once that image is published", ErrBadInput, tag, img, tag)
+	if !u.imageReadable(ctx, img, tag, 45*time.Second) {
+		return fmt.Errorf("%w: %s is still being prepared for this server (its panel image %s:%s is not ready yet); nothing was changed. It is offered on this page as soon as it is ready", ErrBadInput, tag, img, tag)
 	}
 	return nil
 }

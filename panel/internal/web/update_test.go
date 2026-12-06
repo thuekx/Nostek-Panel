@@ -169,3 +169,35 @@ func (e *env) auditText() string {
 	}
 	return out
 }
+
+// UPD-04: a newer release whose panel image for this server is still being prepared is shown, but not offered.
+func TestUpdatePageWaiting(t *testing.T) {
+	e := newEnv(t)
+	f := e.withAgent()
+	e.setupAdmin(e.c, "admin@example.test")
+	f.upd = agent.UpdateView{Current: "v1.37.0", Releases: []agent.Release{
+		{Tag: "v1.38.1", Name: "v1.38.1", Notes: "chart numbers", Newer: true, Waiting: true},
+		{Tag: "v1.37.0", Name: "v1.37.0", Notes: "passkeys"},
+	}}
+	for _, lang := range []string{"en", "id"} {
+		e.c.PostForm(e.ts.URL+"/lang", url.Values{"lang": {lang}})
+		code, body, _ := e.get(e.c, "/settings/update")
+		if code != 200 || missingKey.MatchString(body) {
+			t.Fatalf("%s: %d or missing key %v", lang, code, missingKey.FindString(body))
+		}
+		if strings.Contains(body, `name="tag"`) || strings.Contains(body, "s-bad") || !strings.Contains(body, `id="waiting"`) ||
+			!strings.Contains(body, "chart numbers") {
+			t.Errorf("%s: a waiting release is offered, shown as an error or hidden", lang)
+		}
+	}
+	_, body, _ := e.get(e.c, "/settings/update")
+	if !strings.Contains(body, "v1.38.1 sudah terbit dan sedang disiapkan") {
+		t.Error("waiting text")
+	}
+	// one ready, one waiting: only the ready one is offered
+	f.upd.Releases = append([]agent.Release{{Tag: "v1.38.2", Name: "v1.38.2", Newer: true}}, f.upd.Releases...)
+	_, body, _ = e.get(e.c, "/settings/update")
+	if !strings.Contains(body, `value="v1.38.2" checked`) || strings.Contains(body, `value="v1.38.1"`) {
+		t.Error("mixed: wrong offer")
+	}
+}
