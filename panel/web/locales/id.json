@@ -2054,7 +2054,7 @@
   "help.tier.admin": "Khusus admin",
   "help.why": "Kenapa? Baca solusinya",
   "help.incident": "Kode kejadian %s · %s",
-  "act.banner": "Anda bertindak sebagai %s (admin %s). Semua yang Anda lakukan tercatat di log audit dengan nama Anda juga.",
+  "act.banner": "Anda bertindak sebagai %s (masuk sebagai: %s). Semua yang Anda lakukan tercatat di log audit dengan nama Anda juga.",
   "act.return": "Kembali ke akun saya",
   "act.blocked.title": "Tidak bisa saat bertindak sebagai user ini",
   "act.blocked.lead": "Password, passkey dan login dua langkah user hanya bisa diubah oleh user itu sendiri.",

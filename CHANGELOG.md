@@ -3,6 +3,19 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.71.0] — 2026-12-06
+
+### Changed
+- The line shown while an admin acts as another user now reads "You are acting as … (signed in: …)", and audit
+  entries made meanwhile end with "(acting: …)".
+
+### For programs built on the panel (developers)
+Nothing new appears in the panel by itself in this release: no new menu or button.
+- **Users looked after by other users** (EXT-05): a program can let a user that is not an admin make logins of a
+  role it allows, and lock, delete or act as the users it says that user looks after (for example someone who
+  sells hosting to their own customers). Admins and the user itself are never affected; acting keeps its rules
+  (two-factor login, one hour, audit). Design: [ext-05.md](docs/design/ext-05.md).
+
 ## [1.70.0] — 2026-12-06
 
 ### For programs built on the panel (developers)
