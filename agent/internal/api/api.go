@@ -171,6 +171,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/backup-plan/dests/{did}/delete", s.backupDestDelete)
 	mux.HandleFunc("POST /v1/backup-plan/dests/{did}/test", s.backupDestTest)
 	mux.HandleFunc("POST /v1/backup-plan/ssh-key", s.backupSSHKey)
+	mux.HandleFunc("GET /v1/backup-plan/dests/{did}/backups", s.destBackups) // BAK-04
+	mux.HandleFunc("GET /v1/server-restore", s.restoreStatus)
+	mux.HandleFunc("PUT /v1/server-restore/file", s.restoreUpload)
+	mux.HandleFunc("POST /v1/server-restore/clear", s.restoreClear)
+	mux.HandleFunc("POST /v1/server-restore/fetch", s.restoreFetch)
+	mux.HandleFunc("POST /v1/server-restore/check", s.restoreCheck)
+	mux.HandleFunc("POST /v1/server-restore/start", s.restoreStart)
+	mux.HandleFunc("POST /v1/server-restore/noted", s.restoreNoted)
 	mux.HandleFunc("GET /v1/server-security", s.serverSecurity) // SRV-01
 	mux.HandleFunc("POST /v1/firewall", s.firewallChange)
 	mux.HandleFunc("POST /v1/firewall/confirm", s.firewallConfirm)

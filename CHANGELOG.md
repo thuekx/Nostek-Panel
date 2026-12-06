@@ -3,6 +3,22 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.72.0] — 2026-12-06
+
+### Added
+- **Restore a server backup from the panel** (BAK-04): moving to a new server no longer needs a terminal. Install
+  the panel as usual, create its first admin, then open **Settings → Server backup → Restore a server backup**:
+  1. bring the file here: upload the `.npbk` file, or fetch it from a backup destination (S3 or SFTP);
+  2. check it with its passphrase (the whole file is read, nothing changes yet);
+  3. read the plain summary of what changes (which websites come back, that this panel's accounts and settings are
+     replaced by the backup's, what is skipped) and restore with your account password.
+
+  The websites come back one by one, then the panel restarts with the old server's admins, settings, alerts and API
+  keys, and the sign-in page opens: sign in with an admin account of the old server. The panel's own database is
+  moved aside, never deleted, and put back by itself when the panel does not start with the restored one. Needs a
+  server without websites and a panel at least as new as the one that made the backup. The terminal way (installer
+  with `--restore`) is unchanged. Guide: [server-backup.md](docs/guides/server-backup.md).
+
 ## [1.71.0] — 2026-12-06
 
 ### Changed

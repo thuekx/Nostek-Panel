@@ -40,8 +40,9 @@ type serverBackupData struct {
 	Percent    int
 	Result     string
 	Min        int
-	Host       string   // this panel's name, for the restore command
-	Plan       planData // BAK-03
+	Host       string      // this panel's name, for the restore command
+	Plan       planData    // BAK-03
+	Restore    restoreData // BAK-04
 }
 
 func (s *Server) serverBackupPage(w http.ResponseWriter, r *http.Request) {
@@ -60,13 +61,18 @@ func (s *Server) serverBackupPage(w http.ResponseWriter, r *http.Request) {
 	for _, x := range b.Backups {
 		d.Rows = append(d.Rows, serverBackupRow{x, size(x.Size), time.Unix(x.Created, 0).In(s.loc()).Format("02 Jan 2006 15:04")})
 	}
+	d.Restore = s.restoreData(ctx, r, d.Plan.P.Dests)
+	s.noteRestore(ctx, r, d.Restore)
 	if id := r.URL.Query().Get("job"); jobRe.MatchString(id) {
-		if j, err := s.ag.Job(ctx, id); err == nil && (j.Kind == "server-backup" || j.Kind == "server-upload") {
+		if j, err := s.ag.Job(ctx, id); err == nil && (j.Kind == "server-backup" || j.Kind == "server-upload" || restoreKinds[j.Kind]) {
 			d.Job = &j
 		}
 	}
 	if d.Job == nil && b.Job != nil {
 		d.Job = b.Job
+	}
+	if d.Job == nil && d.Restore.V.Job != nil && d.Restore.V.Job.State == "running" {
+		d.Job = d.Restore.V.Job
 	}
 	if d.Job != nil {
 		d.Steps, d.Percent = jobProgress(*d.Job, agent.Site{})
@@ -97,7 +103,7 @@ func (s *Server) serverBackupAction(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := s.agentCtx(r, 30*time.Second)
 	defer cancel()
-	if s.planAction(w, r, f.Get("op")) {
+	if s.planAction(w, r, f.Get("op")) || s.restoreAction(w, r, f.Get("op")) {
 		return
 	}
 	switch f.Get("op") {

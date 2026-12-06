@@ -8,7 +8,8 @@ keywords: backup server, cadangan, pindah server, restore, pulihkan, s3, sftp, f
 
 **Backup server** adalah satu file berisi seluruh panel dan setiap website, disegel dengan frasa sandi. Pakai untuk
 memindahkan server ke VPS baru, atau menyimpan salinan lengkap sebelum perubahan besar. Dibuat di panel dan
-dipulihkan oleh installer di server baru.
+dipulihkan di server baru dengan salah satu dari dua cara: **dari panel** (instal panel seperti biasa, buat admin
+pertama, lalu pulihkan; v1.72.0) atau **dari terminal** (installer dengan `--restore`).
 
 ## Isinya
 
@@ -60,7 +61,38 @@ file yang diubah, dipotong atau diacak urutannya ditolak saat dibaca.
 Bila backup terjadwal atau salah satu salinannya gagal, peringatan jenis **Backup** dikirim (Pengaturan →
 Peringatan).
 
-## Memulihkan di server baru
+## Memulihkan dari panel (v1.72.0)
+
+Untuk yang lebih suka panel daripada terminal. Server baru perlu instalasi biasa (lihat [install.md](install.md))
+dan **belum punya website**; panelnya harus rilis yang sama dengan server lama atau lebih baru.
+
+1. Instal panel seperti biasa dan buat admin pertama dengan link setup (beserta login dua langkahnya). Admin ini
+   hanya untuk pemulihan: nanti diganti oleh admin server lama.
+2. Buka **Pengaturan → Backup server → Pulihkan backup server** lalu bawa file-nya:
+   - **Unggah** file `.npbk` dari komputer Anda (biarkan halaman terbuka selama mengunggah), atau
+   - **dari tujuan backup**: tambahkan tujuan S3 atau SFTP tempat server lama menyalin backup-nya (Tujuan backup di
+     halaman yang sama; untuk SFTP tambahkan dulu kunci publik server ini ke server backup), pilih tujuan itu, lalu
+     **Ambil** salah satu backup dari daftar.
+3. Ketik passphrase lalu tekan **Cek**. Seluruh file dibaca; belum ada yang berubah. Passphrase salah berhenti di
+   sini. Setelah itu passphrase hanya disimpan di memori agent selama 30 menit, supaya langkah 4 tidak menanyakannya
+   lagi.
+4. Baca ringkasannya: website yang kembali (**BARU**), bahwa semua akun admin, login dua langkah, pengaturan,
+   notifikasi dan API key panel ini **DIGANTI** dengan milik backup, website native yang **DILEWATI**, dan bahwa
+   tidak ada yang dihapus. Centang kotaknya, ketik password akun lalu tekan **Pulihkan server**, lalu konfirmasi.
+5. Website kembali satu per satu (pengaturan, lalu file dan database). Lalu panel berhenti sekitar satu menit,
+   database dan kunci notifikasinya dipindah ke samping (`panel.db.before-restore-<waktu>` di folder data panel,
+   tidak pernah dihapus), milik backup dipasang, dan panel jalan lagi. Kalau panel tidak kembali sehat, database
+   lamanya dipasang kembali otomatis dan halaman menyebutkannya.
+6. Halaman membuka **halaman login** sendiri dengan catatan: masuk dengan **akun admin server lama**, dengan password
+   dan kode dua langkahnya sendiri. Admin dari langkah 1 sudah tidak ada.
+7. **Pengaturan → Backup server** menampilkan hasil per website (`dipulihkan`, `dilewati`, `gagal`); log audit punya
+   baris `server.restore`.
+
+Tidak bisa dari panel: pemulihan ke server yang sudah punya website (supaya tidak ada yang tertimpa), dan backup
+yang dibuat panel yang lebih baru (perbarui panel ini dulu). Tujuan backup dan jadwal tetap seperti di server ini;
+keduanya bukan bagian dari backup server.
+
+## Memulihkan dari terminal
 
 Server baru butuh yang sama dengan instalasi biasa (lihat [install.md](install.md)): Ubuntu 22.04/24.04, nama panel
 mengarah ke server itu, port 80/443/2222 bebas, dan belum ada website.

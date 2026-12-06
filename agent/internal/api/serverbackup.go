@@ -1,7 +1,7 @@
 package api
 
 // Server backup routes (BAK-02). The passphrase is passed to the job and never written anywhere: not in the audit
-// log, not in an answer. A restore is not offered here: it runs from the installer on the new server.
+// log, not in an answer. A restore runs from the installer on the new server, or from the panel (BAK-04, srvrestore.go).
 
 import (
 	"net/http"

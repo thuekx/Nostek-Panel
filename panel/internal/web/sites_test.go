@@ -39,6 +39,10 @@ type fakeAgent struct {
 	sbkCopy    string   // BAK-02: where the panel writes its database copy
 	sbkSeen    []byte   // BAK-02: the start of that copy when the backup was asked
 	sbkJob     agent.Job
+	rst        agent.RestoreView // BAK-04
+	rstJob     agent.Job
+	rstCalls   []string
+	rstUpload  []byte
 	upd        agent.UpdateView // UPD-01
 	updCalls   []string         // POST bodies
 	updGets    []string
@@ -197,6 +201,11 @@ func (f *fakeAgent) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.HasPrefix(r.URL.Path, "/v1/server/") || strings.HasSuffix(r.URL.Path, "/drift/fix") {
 		f.system(r, write)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/v1/server-restore") || strings.HasPrefix(r.URL.Path, "/v1/jobs/j5bd") ||
+		(strings.HasPrefix(r.URL.Path, "/v1/backup-plan/dests/") && strings.HasSuffix(r.URL.Path, "/backups")) {
+		f.restore(r, write) // BAK-04
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/v1/backup-plan") || strings.HasSuffix(r.URL.Path, "/send") {
