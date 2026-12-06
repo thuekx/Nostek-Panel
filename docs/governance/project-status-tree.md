@@ -78,5 +78,6 @@ after AUTH-02
 ├── HELP-03 guide export (nostek-help/1) with a "Guide only" API key ● LIVE v1.68.0 (with v1.68.1 2026-12-04 23:20 WIB)
 ├── FORM-ROW-1 buttons line up with their field, wide key fields ● LIVE v1.68.1 (with v1.68.1 2026-12-04 23:20 WIB)
 ├── UPD-03 update waits until the panel image built elsewhere exists for the release ● LIVE v1.68.2 (with v1.68.2 2026-12-05 01:25 WIB)
-└── GRP-04 disk speed and file count per website group (extension point) ◐ BUILT v1.69.0
+├── GRP-04 disk speed and file count per website group (extension point) ◐ MERGED v1.69.0
+└── GRP-05 limit hits per website group (extension point) ◐ BUILT v1.70.0
 ```

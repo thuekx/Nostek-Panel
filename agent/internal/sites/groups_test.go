@@ -386,4 +386,20 @@ func TestGroupIO(t *testing.T) {
 	if g, _ := m.Groups(); g[0].IORead != 1049600 || g[0].IOWrite != 2097152 {
 		t.Fatalf("io.stat: %+v", g[0])
 	}
+
+	// GRP-05: limit counters, -1 where a file or a key is missing
+	if g, _ := m.Groups(); g[0].LimitHits != (LimitHits{-1, -1, -1, -1, -1}) {
+		t.Fatalf("hits without files: %+v", g[0].LimitHits)
+	}
+	for f, c := range map[string]string{
+		"memory.events": "low 0\nhigh 0\nmax 12\noom 1\noom_kill 1\noom_group_kill 0\n",
+		"cpu.stat":      "usage_usec 9000\nuser_usec 6000\nsystem_usec 3000\nnr_periods 100\nnr_throttled 7\nthrottled_usec 350000\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, f), []byte(c), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if g, _ := m.Groups(); g[0].LimitHits != (LimitHits{MemoryMax: 12, OOMKills: 1, CPUThrottled: 7, CPUThrottledUsec: 350000, TasksMax: -1}) || g[0].CPUUsec != 9000 {
+		t.Fatalf("hits: %+v", g[0])
+	}
 }
