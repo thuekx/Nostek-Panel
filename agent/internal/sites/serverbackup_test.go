@@ -243,3 +243,96 @@ func TestCheckServerBackupRefuses(t *testing.T) {
 		t.Fatalf("good file: %v", err)
 	}
 }
+
+// EXT-06: files an extension copied into ExtCopyDir go into the server backup and come back next to panel.db; the
+// files they replace are moved aside with the panel's and put back with them.
+func TestServerBackupExtensionFiles(t *testing.T) {
+	m, _, _ := serverSite(t)
+	ed := filepath.Join(m.panelDir(), ExtCopyDir)
+	_ = os.MkdirAll(ed, 0o700)
+	_ = os.WriteFile(filepath.Join(ed, "addon.db"), []byte("SQLite format 3\x00 extension"), 0o600)
+	file := makeServerBackup(t, m)
+	if _, err := os.Stat(ed); err == nil {
+		t.Fatal("the extension copies were left behind")
+	}
+	man, err := CheckServerBackup(file, serverPass)
+	if err != nil || len(man.Ext) != 1 || man.Ext[0] != "addon.db" {
+		t.Fatalf("manifest %+v %v", man, err)
+	}
+	if raw, _ := os.ReadFile(file); bytes.Contains(raw, []byte("extension")) {
+		t.Fatal("extension file readable in the backup")
+	}
+
+	n, _ := newTest(t, nil)
+	n.cfg.PanelData, n.cfg.PanelUID = t.TempDir(), os.Getuid()
+	pd := n.panelDir()
+	_ = os.WriteFile(filepath.Join(pd, "addon.db"), []byte("fresh extension"), 0o600)
+	_ = os.WriteFile(filepath.Join(pd, "addon.db-wal"), []byte("wal"), 0o600)
+	_ = os.WriteFile(filepath.Join(pd, "panel.db"), []byte("fresh"), 0o600)
+	suffix, err := n.restorePanel(man, file, serverPass)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(pd, "addon.db")); string(b) != "SQLite format 3\x00 extension" {
+		t.Fatalf("addon.db %q", b)
+	}
+	if _, err := os.Stat(filepath.Join(pd, "addon.db-wal")); err == nil {
+		t.Fatal("old WAL of the extension file kept")
+	}
+	if b, _ := os.ReadFile(filepath.Join(pd, "addon.db"+suffix)); string(b) != "fresh extension" {
+		t.Fatalf("the extension file was not moved aside: %q", b)
+	}
+	// an unhealthy panel: everything goes back
+	n.putPanelBack(man, suffix)
+	if b, _ := os.ReadFile(filepath.Join(pd, "addon.db")); string(b) != "fresh extension" {
+		t.Fatalf("put back addon.db %q", b)
+	}
+	if b, _ := os.ReadFile(filepath.Join(pd, "addon.db-wal")); string(b) != "wal" {
+		t.Fatalf("put back addon.db-wal %q", b)
+	}
+	if b, _ := os.ReadFile(filepath.Join(pd, "panel.db")); string(b) != "fresh" {
+		t.Fatalf("put back panel.db %q", b)
+	}
+
+	// names an extension may not use stop the backup, and nothing is made
+	for _, bad := range []string{"panel.db", "alerts.key", "x.db-wal", "Upper.db", "update.db"} {
+		writePanelCopy(t, m)
+		_ = os.MkdirAll(ed, 0o700)
+		_ = os.WriteFile(filepath.Join(ed, bad), []byte("x"), 0o600)
+		before, _ := m.ListServerBackups()
+		job, err := m.StartServerBackup(serverPass, "v1.34.0", "v1.34.0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v := waitJob(t, m, job); v.State != "failed" {
+			t.Errorf("%s: %+v", bad, v)
+		}
+		if after, _ := m.ListServerBackups(); len(after.Backups) != len(before.Backups) {
+			t.Errorf("%s: a backup was made", bad)
+		}
+		os.RemoveAll(ed)
+	}
+}
+
+func TestCheckServerBackupExtensionFiles(t *testing.T) {
+	man := func(m ServerManifest) string { b, _ := json.Marshal(m); return string(b) }
+	with := ServerManifest{Format: ServerBackupFormat, Complete: true, Ext: []string{"addon.db"}}
+	bad := map[string]struct {
+		e     map[string]string
+		order []string
+	}{
+		"listed, missing": {map[string]string{"panel/panel.db": "x", "manifest.json": man(with)}, []string{"panel/panel.db", "manifest.json"}},
+		"unlisted":        {map[string]string{"panel/panel.db": "x", "ext/addon.db": "x", "manifest.json": man(ServerManifest{Format: ServerBackupFormat, Complete: true})}, []string{"panel/panel.db", "ext/addon.db", "manifest.json"}},
+		"panel name":      {map[string]string{"panel/panel.db": "x", "ext/panel.db": "x", "manifest.json": man(ServerManifest{Format: ServerBackupFormat, Complete: true, Ext: []string{"panel.db"}})}, []string{"panel/panel.db", "ext/panel.db", "manifest.json"}},
+		"path":            {map[string]string{"panel/panel.db": "x", "ext/../x": "x", "manifest.json": man(with)}, []string{"panel/panel.db", "ext/../x", "manifest.json"}},
+	}
+	for name, c := range bad {
+		if _, err := CheckServerBackup(sealed(t, c.e, c.order), serverPass); !errors.Is(err, npbk.ErrFormat) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	good := sealed(t, map[string]string{"panel/panel.db": "x", "ext/addon.db": "x", "manifest.json": man(with)}, []string{"panel/panel.db", "ext/addon.db", "manifest.json"})
+	if _, err := CheckServerBackup(good, serverPass); err != nil {
+		t.Fatalf("good file: %v", err)
+	}
+}

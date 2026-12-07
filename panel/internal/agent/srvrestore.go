@@ -33,6 +33,7 @@ type ServerManifest struct {
 	Sites    []ServerSite `json:"sites"`
 	Skipped  []string     `json:"skipped"`
 	AlertKey bool         `json:"alert_key"`
+	Ext      []string     `json:"ext"` // EXT-06: files of a program built on the panel, restored next to its database
 }
 
 // RestorePlanSite says what a restore does with one website.

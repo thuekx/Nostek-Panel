@@ -40,7 +40,7 @@ func checkedRestore() agent.RestoreView {
 		File:     &agent.RestoreFile{Source: "upload " + sbkName, Size: 900 << 20, Added: 1764151200},
 		Checked:  true,
 		Until:    1764153000,
-		Manifest: &agent.ServerManifest{Created: 1764151200, Host: "old-vps", Panel: "v1.71.0", Sites: []agent.ServerSite{{ID: "voltix-id", Domain: "voltix.id", App: "wordpress", Engine: "docker"}, {ID: "kb-nostek", Domain: "kb.nostek.dev", App: "php", Engine: "native"}}},
+		Manifest: &agent.ServerManifest{Created: 1764151200, Host: "old-vps", Panel: "v1.71.0", Ext: []string{"addon.db"}, Sites: []agent.ServerSite{{ID: "voltix-id", Domain: "voltix.id", App: "wordpress", Engine: "docker"}, {ID: "kb-nostek", Domain: "kb.nostek.dev", App: "php", Engine: "native"}}},
 		Plan:     []agent.RestorePlanSite{{ID: "voltix-id", Domain: "voltix.id", App: "wordpress", Engine: "docker", Action: "restore"}, {ID: "kb-nostek", Domain: "kb.nostek.dev", App: "php", Engine: "native", Action: "skip-native"}},
 		Free:     40 << 30,
 	}
@@ -86,7 +86,7 @@ func TestServerRestorePage(t *testing.T) {
 	}
 	f.rst = views["checked"]
 	_, body, _ = e.get(e.c, "/settings/backup")
-	for _, want := range []string{"NEW", "REPLACED", "SKIPPED", "DELETED", "admin@example.test", "1 websites with their files", "1 native websites",
+	for _, want := range []string{"<code>addon.db</code>", "NEW", "REPLACED", "SKIPPED", "DELETED", "admin@example.test", "1 websites with their files", "1 native websites",
 		`value="restore-start"`, `name="understand"`, `class="danger" type="submit" data-confirm="Restore the server backup of`, "old-vps"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("checked page lacks %q", want)

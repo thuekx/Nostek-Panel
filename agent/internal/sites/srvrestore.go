@@ -689,7 +689,7 @@ func (m *Manager) swapPanel(ctx context.Context, j *Job, man ServerManifest, pas
 		for _, n := range names {
 			_, _ = m.run.Docker(ctx, m.cfg.Data, nil, "stop", "--time", "30", n)
 		}
-		m.putPanelBack(suffix)
+		m.putPanelBack(man, suffix)
 		if serr := start(); serr != nil {
 			return suffix, fmt.Errorf("%v; putting the panel's own database back also failed to start: %v", err, serr)
 		}

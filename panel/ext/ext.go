@@ -186,6 +186,13 @@ type Extensions struct {
 	// Host.DeleteUser and Host.ActAs (EXT-05). nil means only admins do. An admin, or the manager itself, is never a
 	// target. Acting keeps its rules: two-factor login, one hour, and the audit names the acting user.
 	Manages func(manager, target User) bool
+	// BackupFiles (EXT-06) is called just before every server backup (made by hand, on schedule, or before an update).
+	// It writes consistent copies of the extension's own files into dir (a SQLite database: VACUUM INTO) and returns
+	// their names: plain names of lower-case letters, digits, ".", "_" and "-", at most 16, none of the panel's own
+	// files (panel.*, alerts.key, *-wal, *-shm, *-journal). A restore of that backup puts each file back into the
+	// panel's data folder, next to the panel's database, under the same name, while the panel is stopped; the files
+	// it replaces are moved aside like the panel's. An error stops the backup. nil: no extension files in backups.
+	BackupFiles func(dir string) ([]string, error)
 }
 
 // AdminOnly are website actions only admins may use, whatever Access allows: they reach outside the website

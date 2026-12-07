@@ -3,6 +3,16 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.73.0] — 2026-12-07
+
+### For programs built on the panel (developers)
+Nothing new appears in the panel by itself in this release: no new menu or button.
+- **Program files in server backups** (EXT-06): a program built on the panel can now add its own data files (for
+  example its database) to every server backup, made by hand, on schedule or before an update. A restore, from the
+  panel or with the installer's `--restore`, puts them back next to the panel's database while the panel is
+  stopped; the files they replace are kept aside and put back if the panel does not start, like the panel's own.
+  The restore summary lists them under **Also replaced**. Design: [ext-06.md](docs/design/ext-06.md).
+
 ## [1.72.0] — 2026-12-06
 
 ### Added
