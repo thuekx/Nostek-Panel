@@ -2150,6 +2150,8 @@
   "rst.sum.new.v": "%d websites with their files, databases, domains, security and SFTP accounts.",
   "rst.sum.changed": "REPLACED",
   "rst.sum.changed.v": "every admin account, two-step login, setting, alert and API key of this panel, by those of the backup. Your account %s is gone afterwards.",
+  "rst.sum.ext": "Also replaced",
+  "rst.sum.ext.v": "the data of the add-on program installed on this panel, from the backup:",
   "rst.sum.skipped": "SKIPPED",
   "rst.sum.skipped.v": "%d native websites: their backup is kept on the server to restore by hand (see the guide).",
   "rst.sum.deleted": "DELETED",

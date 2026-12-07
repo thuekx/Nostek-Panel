@@ -6,6 +6,8 @@ package web
 // server.
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
@@ -95,6 +97,53 @@ func (s *Server) panelCopy() string {
 	return filepath.Join(filepath.Dir(s.st.Path), "server-backup.db")
 }
 
+// extCopyDir is where an extension's copies wait for the agent (the agent's ExtCopyDir, EXT-06).
+func (s *Server) extCopyDir() string {
+	return filepath.Join(filepath.Dir(s.st.Path), "server-backup-ext")
+}
+
+var extFileRe = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
+
+// backupCopies writes what a server backup takes from the panel just before it: the copy of the panel's database
+// and, with an extension that has BackupFiles, the extension's copies in a fresh extCopyDir (EXT-06).
+func (s *Server) backupCopies() error {
+	cp := s.panelCopy()
+	if cp == "" {
+		return errors.New("no database file")
+	}
+	if err := s.st.Snapshot(cp); err != nil {
+		return err
+	}
+	dir := s.extCopyDir()
+	if err := os.RemoveAll(dir); err != nil {
+		return err
+	}
+	if s.ext.BackupFiles == nil {
+		return nil
+	}
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		return err
+	}
+	names, err := s.ext.BackupFiles(dir)
+	if err == nil && len(names) > 16 {
+		err = errors.New("more than 16 files")
+	}
+	for _, n := range names {
+		fi, serr := os.Lstat(filepath.Join(dir, n))
+		bad := !extFileRe.MatchString(n) || strings.HasPrefix(n, "panel.") || n == "alerts.key" ||
+			strings.HasSuffix(n, "-wal") || strings.HasSuffix(n, "-shm") || strings.HasSuffix(n, "-journal")
+		if err == nil && (bad || serr != nil || !fi.Mode().IsRegular()) {
+			err = fmt.Errorf("file %q", n)
+		}
+	}
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		_ = os.Remove(cp)
+		return fmt.Errorf("extension %s: %w", s.ext.Name, err)
+	}
+	return nil
+}
+
 func (s *Server) serverBackupAction(w http.ResponseWriter, r *http.Request) {
 	u, l, f := userOf(r), s.lang(r), r.PostForm
 	base := "/settings/backup"
@@ -131,8 +180,8 @@ func (s *Server) serverBackupAction(w http.ResponseWriter, r *http.Request) {
 			back(s.tr.T(l, "sbk.err.copy"))
 			return
 		}
-		if err := s.st.Snapshot(cp); err != nil {
-			s.audit1(u, r, "server.backup", "failed: database copy")
+		if err := s.backupCopies(); err != nil {
+			s.audit1(u, r, "server.backup", "failed: database copy: "+err.Error())
 			back(s.tr.T(l, "sbk.err.copy"))
 			return
 		}

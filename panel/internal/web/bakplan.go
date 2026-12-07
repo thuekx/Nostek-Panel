@@ -6,6 +6,7 @@ package web
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -239,7 +240,8 @@ func (s *Server) BackupTick(ctx context.Context) {
 	if err != nil || !p.Due {
 		return
 	}
-	if err := s.st.Snapshot(cp); err != nil {
+	if err := s.backupCopies(); err != nil {
+		log.Printf("WARN scheduled server backup: copies: %v", err)
 		return
 	}
 	if _, err := s.ag.RunScheduledBackup(actx, s.cfg.Version); err != nil {

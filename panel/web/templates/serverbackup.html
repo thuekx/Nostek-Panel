@@ -104,6 +104,7 @@
       <ul class="plain">
         <li><span class="pill s-ok">{{t $l "rst.sum.new"}}</span> {{t $l "rst.sum.new.v" $rs.Restore}}</li>
         <li><span class="pill s-run">{{t $l "rst.sum.changed"}}</span> {{t $l "rst.sum.changed.v" $.User.Email}}</li>
+        {{if $m.Ext}}<li><span class="pill s-run">{{t $l "rst.sum.ext"}}</span> {{t $l "rst.sum.ext.v"}} {{range $i, $x := $m.Ext}}{{if $i}}, {{end}}<code>{{$x}}</code>{{end}}</li>{{end}}
         {{if $rs.Native}}<li><span class="pill">{{t $l "rst.sum.skipped"}}</span> {{t $l "rst.sum.skipped.v" $rs.Native}}</li>{{end}}
         <li><span class="pill">{{t $l "rst.sum.deleted"}}</span> {{t $l "rst.sum.deleted.v"}}</li>
       </ul>

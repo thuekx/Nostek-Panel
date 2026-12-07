@@ -6,6 +6,8 @@ package sites
 //
 //	panel/panel.db               a consistent copy the panel made just before (SQLite VACUUM INTO)
 //	panel/alerts.key             the key that seals the alert secrets
+//	ext/<name>                   files of a panel extension (EXT-06): copies the extension wrote into the panel's
+//	                             data folder, ExtCopyDir, just before; a restore puts them next to panel.db
 //	sites/<id>/site.tar          the website folder without its files, database folder and backups (site.json,
 //	                             compose and config files, secrets/, deploy keys, SFTP accounts, password files)
 //	sites/<id>/backup.tar.gz     a fresh BAK-01 backup (files and database)
@@ -44,11 +46,60 @@ const (
 	PanelCopy = "server-backup.db"
 	// PanelUID owns the panel's data folder (the panel image runs as this user).
 	PanelUID = 65532
+	// ExtCopyDir is the folder in the panel's data folder where an extension's copies wait for a server backup
+	// (EXT-06); the panel empties it before every backup.
+	ExtCopyDir = "server-backup-ext"
+	// maxExtFiles caps the extension files in one server backup.
+	maxExtFiles = 16
 	// panelCopyAge is how old the panel's copy may be when the backup starts.
 	panelCopyAge = 10 * time.Minute
 )
 
 var serverBackupRe = regexp.MustCompile(`^nostek-server-[0-9]{8}-[0-9]{6}\.npbk$`)
+
+// extFileRe is the name of an extension file in a server backup (EXT-06).
+var extFileRe = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
+
+// extFileOK says whether name may be an extension file: a plain name that is none of the panel's own files in its
+// data folder (its database and side files, the alert key, the copies for backups and updates).
+func extFileOK(name string) bool {
+	if !extFileRe.MatchString(name) || strings.HasPrefix(name, "panel.") || name == "alerts.key" || name == PanelCopy ||
+		name == UpdateCopy || strings.Contains(name, ".before-restore-") || strings.HasSuffix(name, ".failed-restore") || strings.HasSuffix(name, ".restore") {
+		return false
+	}
+	for _, x := range sqliteSide {
+		if strings.HasSuffix(name, x) {
+			return false
+		}
+	}
+	return true
+}
+
+// sqliteSide are the files SQLite keeps next to a database; a restored database must not meet old ones.
+var sqliteSide = []string{"-wal", "-shm", "-journal"}
+
+// extCopies are the extension files waiting in ExtCopyDir, sorted; a name that is not allowed is an error.
+func (m *Manager) extCopies() ([]string, error) {
+	ents, err := os.ReadDir(filepath.Join(m.panelDir(), ExtCopyDir))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, e := range ents {
+		if !e.Type().IsRegular() || !extFileOK(e.Name()) {
+			return nil, fmt.Errorf("extension file %q is not allowed in a server backup", e.Name())
+		}
+		out = append(out, e.Name())
+	}
+	if len(out) > maxExtFiles {
+		return nil, fmt.Errorf("more than %d extension files", maxExtFiles)
+	}
+	sort.Strings(out)
+	return out, nil
+}
 
 // ServerSite is one website in a server backup.
 type ServerSite struct {
@@ -70,6 +121,7 @@ type ServerManifest struct {
 	Sites    []ServerSite `json:"sites"`
 	Skipped  []string     `json:"skipped,omitempty"` // websites not ready when the backup was made ("id: reason")
 	AlertKey bool         `json:"alert_key"`
+	Ext      []string     `json:"ext,omitempty"` // EXT-06: extension files, restored next to panel.db
 	Complete bool         `json:"complete"`
 }
 
@@ -321,6 +373,7 @@ func (m *Manager) siteTar(ctx context.Context, s Site, tmpDir string) (string, e
 }
 
 func (m *Manager) serverBackup(ctx context.Context, j *Job, seal func(io.Writer) (*npbk.Writer, error), panelVersion, agentVersion string) (string, error) {
+	defer os.RemoveAll(filepath.Join(m.panelDir(), ExtCopyDir)) // the copies live in the file (or are retried)
 	dir := m.serverBackupDir()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
@@ -362,6 +415,16 @@ func (m *Manager) serverBackup(ctx context.Context, j *Job, seal func(io.Writer)
 		}
 		man.AlertKey = true
 	}
+	ext, err := m.extCopies()
+	if err != nil {
+		return "", err
+	}
+	for _, x := range ext {
+		if err := tarFile(tw, "ext/"+x, filepath.Join(m.panelDir(), ExtCopyDir, x), 0o600, now); err != nil {
+			return "", fmt.Errorf("extension file %s: %w", x, err)
+		}
+	}
+	man.Ext = ext
 
 	list, err := m.List()
 	if err != nil {
@@ -440,6 +503,9 @@ func serverEntry(name string) (id string, ok bool) {
 	case "manifest.json", "panel/panel.db", "panel/alerts.key":
 		return "", true
 	}
+	if x, found := strings.CutPrefix(name, "ext/"); found {
+		return "", extFileOK(x)
+	}
 	rest, found := strings.CutPrefix(name, "sites/")
 	if !found {
 		return "", false
@@ -496,6 +562,21 @@ func CheckServerBackup(file, pass string) (ServerManifest, error) {
 	if last != "manifest.json" || man.Format != ServerBackupFormat || !man.Complete || !seen["panel/panel.db"] || man.AlertKey != seen["panel/alerts.key"] {
 		return man, fmt.Errorf("%w: the file is incomplete", npbk.ErrFormat)
 	}
+	if len(man.Ext) > maxExtFiles {
+		return man, fmt.Errorf("%w: too many extension files", npbk.ErrFormat)
+	}
+	exts := map[string]bool{}
+	for _, x := range man.Ext {
+		if !extFileOK(x) || exts[x] || !seen["ext/"+x] {
+			return man, fmt.Errorf("%w: extension file %s is incomplete", npbk.ErrFormat, x)
+		}
+		exts[x] = true
+	}
+	for n := range seen {
+		if x, ok := strings.CutPrefix(n, "ext/"); ok && !exts[x] {
+			return man, fmt.Errorf("%w: extension file %s is not in the manifest", npbk.ErrFormat, x)
+		}
+	}
 	ids := map[string]bool{}
 	for _, s := range man.Sites {
 		if ids[s.ID] || !seen["sites/"+s.ID+"/site.tar"] || !seen["sites/"+s.ID+"/backup.tar.gz"] {
@@ -525,6 +606,19 @@ func (m *Manager) RestorePanel(file, pass string) error {
 // panelFiles are the panel's files a restore replaces: the database, its SQLite side files and the alert key.
 var panelFiles = []string{"panel.db", "panel.db-wal", "panel.db-shm", "panel.db-journal", "alerts.key"}
 
+// restoreFiles are the files a restore of man replaces: the panel's, and each extension file with its SQLite side
+// files (EXT-06).
+func restoreFiles(man ServerManifest) []string {
+	out := append([]string{}, panelFiles...)
+	for _, x := range man.Ext {
+		out = append(out, x)
+		for _, side := range sqliteSide {
+			out = append(out, x+side)
+		}
+	}
+	return out
+}
+
 // restorePanel is RestorePanel for a checked file. The panel's own files are first moved aside with the suffix
 // ".before-restore-<WIB time>"; the suffix is returned so a failed restore can put them back (putPanelBack).
 func (m *Manager) restorePanel(man ServerManifest, file, pass string) (string, error) {
@@ -533,16 +627,16 @@ func (m *Manager) restorePanel(man ServerManifest, file, pass string) (string, e
 		return "", err
 	}
 	suffix := ".before-restore-" + m.now().In(wib).Format("20060102-150405")
-	for _, x := range panelFiles {
+	for _, x := range restoreFiles(man) {
 		if _, err := os.Lstat(filepath.Join(dir, x)); err == nil {
 			if err := os.Rename(filepath.Join(dir, x), filepath.Join(dir, x+suffix)); err != nil {
-				m.putPanelBack(suffix)
+				m.putPanelBack(man, suffix)
 				return "", err
 			}
 		}
 	}
 	if err := m.writePanel(man, file, pass); err != nil {
-		m.putPanelBack(suffix)
+		m.putPanelBack(man, suffix)
 		return "", err
 	}
 	return suffix, nil
@@ -550,9 +644,9 @@ func (m *Manager) restorePanel(man ServerManifest, file, pass string) (string, e
 
 // putPanelBack moves the panel's files that restorePanel set aside back in place; a half-written restored file is
 // moved aside too (".failed-restore"), never deleted.
-func (m *Manager) putPanelBack(suffix string) {
+func (m *Manager) putPanelBack(man ServerManifest, suffix string) {
 	dir := m.panelDir()
-	for _, x := range panelFiles {
+	for _, x := range restoreFiles(man) {
 		old := filepath.Join(dir, x+suffix)
 		if _, err := os.Lstat(old); err != nil {
 			continue
@@ -592,7 +686,11 @@ func (m *Manager) writePanel(man ServerManifest, file, pass string) error {
 		case "panel/alerts.key":
 			dst = filepath.Join(dir, "alerts.key")
 		default:
-			continue
+			x, ok := strings.CutPrefix(h.Name, "ext/")
+			if !ok || !extFileOK(x) {
+				continue
+			}
+			dst = filepath.Join(dir, x)
 		}
 		tmp := dst + ".restore"
 		w, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
@@ -609,8 +707,10 @@ func (m *Manager) writePanel(man ServerManifest, file, pass string) error {
 		}
 	}
 	// restorePanel moved the side files and the key aside already; this guards a file written meanwhile
-	for _, x := range []string{"panel.db-wal", "panel.db-shm", "panel.db-journal"} {
-		_ = os.Remove(filepath.Join(dir, x))
+	for _, x := range append([]string{"panel.db"}, man.Ext...) {
+		for _, side := range sqliteSide {
+			_ = os.Remove(filepath.Join(dir, x+side))
+		}
 	}
 	if !man.AlertKey {
 		_ = os.Remove(filepath.Join(dir, "alerts.key"))

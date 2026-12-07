@@ -144,7 +144,7 @@ func (s *Server) updateAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if pass != "" {
-		if s.st.Snapshot(s.panelCopy()) != nil {
+		if s.backupCopies() != nil {
 			_ = os.Remove(upd)
 			back(s.tr.T(l, "sbk.err.copy"))
 			return

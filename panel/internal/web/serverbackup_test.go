@@ -1,6 +1,7 @@
 package web
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/thuekx/nostek-panel/panel/ext"
 	"github.com/thuekx/nostek-panel/panel/internal/agent"
 )
 
@@ -128,5 +130,60 @@ func TestServerBackupPage(t *testing.T) {
 	rows.Close()
 	if !strings.Contains(audit, "server.backup job j5bc0000000000001") || !strings.Contains(audit, "server.backup refused: wrong password") || !strings.Contains(audit, "server.backup.download") || strings.Contains(audit, pass) {
 		t.Fatalf("audit:\n%s", audit)
+	}
+}
+
+// EXT-06: an extension's BackupFiles writes its copies into a fresh folder just before the backup; a bad name or an
+// error stops the backup before the agent is asked.
+func TestServerBackupExtensionFiles(t *testing.T) {
+	e := newEnv(t)
+	f := e.withAgent()
+	f.sbkCopy = filepath.Join(filepath.Dir(e.st.Path), "server-backup.db")
+	dir := filepath.Join(filepath.Dir(e.st.Path), "server-backup-ext")
+	_ = os.MkdirAll(dir, 0o700)
+	_ = os.WriteFile(filepath.Join(dir, "stale.db"), []byte("old"), 0o600)
+	names, fail := []string{"addon.db"}, error(nil)
+	got := ""
+	x := ext.Extensions{Name: "demo", BackupFiles: func(d string) ([]string, error) {
+		got = d
+		for _, n := range names {
+			_ = os.WriteFile(filepath.Join(d, n), []byte("copy"), 0o600)
+		}
+		return names, fail
+	}}
+	if err := e.srv.SetExtensions(x); err != nil {
+		t.Fatal(err)
+	}
+	e.setupAdmin(e.c, "admin@example.test")
+	const pass = "correct horse battery staple"
+	create := func() string {
+		_, _, h := e.post(e.c, "/settings/backup", url.Values{"op": {"create"}, "password": {pw}, "passphrase": {pass}, "passphrase2": {pass}}, "/settings/backup")
+		return h.Get("Location")
+	}
+	if loc := create(); !strings.Contains(loc, "job=") || got != dir || len(f.sbkCalls) != 1 {
+		t.Fatalf("create %s dir %q calls %v", loc, got, f.sbkCalls)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "addon.db")); string(b) != "copy" {
+		t.Fatalf("copy %q", b)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "stale.db")); err == nil {
+		t.Fatal("a stale copy stayed in the folder")
+	}
+	for _, c := range []struct {
+		names []string
+		fail  error
+	}{{[]string{"panel.db"}, nil}, {[]string{"x.db-wal"}, nil}, {[]string{"../x"}, nil}, {[]string{"missing.db"}, nil}, {[]string{"addon.db"}, errors.New("locked")}} {
+		names, fail = c.names, c.fail
+		if c.names[0] == "missing.db" {
+			x.BackupFiles = func(string) ([]string, error) { return []string{"missing.db"}, nil }
+			_ = e.srv.SetExtensions(x)
+		}
+		f.sbkCalls = nil
+		if loc := create(); !strings.Contains(loc, "err=") || len(f.sbkCalls) != 0 {
+			t.Errorf("%v %v: %s %v", c.names, c.fail, loc, f.sbkCalls)
+		}
+		if _, err := os.Stat(dir); err == nil {
+			t.Errorf("%v: the folder stayed", c.names)
+		}
 	}
 }

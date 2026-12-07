@@ -2150,6 +2150,8 @@
   "rst.sum.new.v": "%d website beserta file, database, domain, keamanan dan akun SFTP-nya.",
   "rst.sum.changed": "DIGANTI",
   "rst.sum.changed.v": "semua akun admin, login dua langkah, pengaturan, notifikasi dan API key panel ini, dengan milik backup. Akun Anda %s tidak ada lagi sesudahnya.",
+  "rst.sum.ext": "Ikut diganti",
+  "rst.sum.ext.v": "data program tambahan yang terpasang di panel ini, dari backup:",
   "rst.sum.skipped": "DILEWATI",
   "rst.sum.skipped.v": "%d website native: backup-nya disimpan di server untuk dipulihkan manual (lihat panduan).",
   "rst.sum.deleted": "DIHAPUS",
