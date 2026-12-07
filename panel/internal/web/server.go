@@ -292,6 +292,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /settings/backup", s.need(true, s.serverBackupPage))
 	mux.HandleFunc("POST /settings/backup", s.need(true, s.serverBackupAction))
 	mux.HandleFunc("GET /settings/backup/file/{name}", s.need(true, s.serverBackupDownload))
+	mux.HandleFunc("POST /settings/backup/restore", s.needMultipart(s.restoreUpload)) // BAK-04
 	// API-01: signed in with an API key, never with the session cookie (no CSRF, no CORS)
 	mux.HandleFunc("GET /api/v1/server", s.api("read", s.apiServer))
 	mux.HandleFunc("GET /api/v1/sites", s.api("read", s.apiSites))
@@ -689,7 +690,11 @@ func (s *Server) loginForm(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
-	s.render(w, r, "login", page{Title: s.tr.T(s.lang(r), "login.title"), CSRF: s.preCSRF(w, r)})
+	p := page{Title: s.tr.T(s.lang(r), "login.title"), CSRF: s.preCSRF(w, r)}
+	if r.URL.Query().Get("restored") == "1" { // BAK-04: the panel was just restored from a server backup
+		p.Flash = "restored"
+	}
+	s.render(w, r, "login", p)
 }
 
 func (s *Server) loginSubmit(w http.ResponseWriter, r *http.Request) {

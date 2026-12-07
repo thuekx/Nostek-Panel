@@ -512,12 +512,60 @@ func CheckServerBackup(file, pass string) (ServerManifest, error) {
 }
 
 // RestorePanel puts panel.db and alerts.key of a checked server backup into the panel's data folder, owned by
-// PanelUID. The panel must be stopped; the files it had are replaced.
+// PanelUID. The panel must be stopped; the files it had are moved aside (BAK-04), never deleted.
 func (m *Manager) RestorePanel(file, pass string) error {
 	man, err := CheckServerBackup(file, pass)
 	if err != nil {
 		return err
 	}
+	_, err = m.restorePanel(man, file, pass)
+	return err
+}
+
+// panelFiles are the panel's files a restore replaces: the database, its SQLite side files and the alert key.
+var panelFiles = []string{"panel.db", "panel.db-wal", "panel.db-shm", "panel.db-journal", "alerts.key"}
+
+// restorePanel is RestorePanel for a checked file. The panel's own files are first moved aside with the suffix
+// ".before-restore-<WIB time>"; the suffix is returned so a failed restore can put them back (putPanelBack).
+func (m *Manager) restorePanel(man ServerManifest, file, pass string) (string, error) {
+	dir := m.panelDir()
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	suffix := ".before-restore-" + m.now().In(wib).Format("20060102-150405")
+	for _, x := range panelFiles {
+		if _, err := os.Lstat(filepath.Join(dir, x)); err == nil {
+			if err := os.Rename(filepath.Join(dir, x), filepath.Join(dir, x+suffix)); err != nil {
+				m.putPanelBack(suffix)
+				return "", err
+			}
+		}
+	}
+	if err := m.writePanel(man, file, pass); err != nil {
+		m.putPanelBack(suffix)
+		return "", err
+	}
+	return suffix, nil
+}
+
+// putPanelBack moves the panel's files that restorePanel set aside back in place; a half-written restored file is
+// moved aside too (".failed-restore"), never deleted.
+func (m *Manager) putPanelBack(suffix string) {
+	dir := m.panelDir()
+	for _, x := range panelFiles {
+		old := filepath.Join(dir, x+suffix)
+		if _, err := os.Lstat(old); err != nil {
+			continue
+		}
+		if _, err := os.Lstat(filepath.Join(dir, x)); err == nil {
+			_ = os.Rename(filepath.Join(dir, x), filepath.Join(dir, x+".failed-restore"))
+		}
+		_ = os.Rename(old, filepath.Join(dir, x))
+	}
+}
+
+// writePanel writes panel.db and alerts.key of a checked file into the panel's data folder.
+func (m *Manager) writePanel(man ServerManifest, file, pass string) error {
 	f, err := os.Open(file)
 	if err != nil {
 		return err
@@ -528,9 +576,6 @@ func (m *Manager) RestorePanel(file, pass string) error {
 		return err
 	}
 	dir := m.panelDir()
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
 	tr := tar.NewReader(r)
 	for {
 		h, err := tr.Next()
@@ -563,7 +608,7 @@ func (m *Manager) RestorePanel(file, pass string) error {
 			return err
 		}
 	}
-	// SQLite side files of the database it had would be applied to the restored one
+	// restorePanel moved the side files and the key aside already; this guards a file written meanwhile
 	for _, x := range []string{"panel.db-wal", "panel.db-shm", "panel.db-journal"} {
 		_ = os.Remove(filepath.Join(dir, x))
 	}
@@ -599,6 +644,11 @@ func (m *Manager) RestoreSites(ctx context.Context, file, pass string, logf func
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	return m.restoreSites(ctx, man, file, pass, logf)
+}
+
+// restoreSites is RestoreSites for a checked file, with m.mu held by the caller (BAK-04 runs it inside its job).
+func (m *Manager) restoreSites(ctx context.Context, man ServerManifest, file, pass string, logf func(string, ...any)) ([]SiteResult, error) {
 	f, err := os.Open(file)
 	if err != nil {
 		return nil, err

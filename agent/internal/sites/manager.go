@@ -155,6 +155,8 @@ type Manager struct {
 	host       HostRunner
 	npaths     NativePaths
 	lookupUser func(name string) (uid, gid int, err error)
+	// BAK-04: a server restore started from the panel
+	rst restoreState
 }
 
 // New returns a manager.

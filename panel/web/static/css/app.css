@@ -388,7 +388,7 @@ details.tech{margin-top:8px}
 details.tech>summary{cursor:pointer;color:var(--muted);font-size:13px}
 details.tech pre{margin-top:8px;white-space:pre-wrap;word-break:break-word}
 @media (max-width:860px){.bak-table thead{display:none}.bak-table tr{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-.bak-table td{display:block;padding:0;border:0}.bak-table td:nth-child(3){display:none}.bak-table td.bak-acts{grid-column:1/-1;justify-content:flex-start}}
+.bak-table td{display:block;padding:0;border:0}.bak-table td:nth-child(3){display:none}.bak-table td.bak-acts{display:flex;grid-column:1/-1;justify-content:flex-start}}
 /* APP-01 create form: fields follow the chosen app (all fields stay visible where :has is not supported) */
 .apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .apps legend{grid-column:1/-1}
@@ -650,3 +650,15 @@ pre.notes{white-space:pre-wrap;word-break:break-word;font:13px/1.55 ui-monospace
 .row:has(> label:not(.check)) > button,.row:has(> label:not(.check)) > .btn{min-height:46px}
 .row:has(> label:not(.check)) > label.check{min-height:46px}
 .row:has(> label:not(.check)) > label:not(.check):has(> select){flex:0 1 260px}
+/* BAK-04: restore a server backup from the panel, three numbered steps */
+.rst-steps{list-style:none;counter-reset:rst;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:14px}
+.rst-steps>li{counter-increment:rst;position:relative;padding:14px 16px 14px 56px;border:1px solid var(--line);border-radius:14px;background:rgba(var(--tone-rgb,128,128,128),.04)}
+.rst-steps>li::before{content:counter(rst);position:absolute;left:14px;top:14px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--tone);border:2px solid var(--tone)}
+.rst-steps>li.rst-done::before{content:"✓";background:var(--tone);color:var(--bg)}
+.rst-steps h3{margin:2px 0 8px;font-size:1rem}
+.rst-steps h4{margin:12px 0 6px;font-size:.95rem}
+.rst-steps form{margin:6px 0}
+.rst-sum{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.rst-sum p{margin:0}
+.rst-last{margin:10px 0 4px}
+@media (max-width:640px){.rst-steps>li{padding:12px 12px 12px 48px}.rst-steps>li::before{left:10px;top:12px}}

@@ -16,7 +16,7 @@ func TestPagerLists(t *testing.T) {
 		"site.html": 4, "audit.html": 1, "security.html": 10, "domains.html": 2, "serversec.html": 2, "sftp.html": 1,
 		"settings.html": 1, "profile.html": 1, "metrics.html": 5, "dashboard.html": 0, // DASH-02: the dashboard has charts, no long table "disk.html": 2,
 		"diskserver.html": 1, "wp.html": 1, "perf.html": 1, "apikeys.html": 1, "backup.html": 1,
-		"serverbackup.html": 1, "quarantine.html": 1, "sites.html": 2, "db.html": 4, "system.html": 1,
+		"serverbackup.html": 2 /* BAK-04: backups at a destination */, "quarantine.html": 1, "sites.html": 2, "db.html": 4, "system.html": 1,
 		"files.html": 2, "update.html": 1,
 	}
 	for f, n := range want {

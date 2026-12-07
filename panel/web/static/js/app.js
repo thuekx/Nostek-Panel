@@ -153,10 +153,20 @@
         }
       }).catch(function () { location.reload(); });
     }
+    // BAK-04: a server restore restarts the panel with the backup's accounts, so this browser's sign-in ends. While
+    // the panel is away the card says so and keeps asking; once the panel sends to sign in, the sign-in page opens
+    // with a note to use the old server's admin account.
+    var restore = card.getAttribute("data-restore"), note = card.querySelector("[data-restore-note]");
     function poll() {
       fetch(url, { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } })
-        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+        .then(function (r) {
+          if (restore && r.redirected && r.url.indexOf("/login") >= 0) { location.href = restore; return null; }
+          if (!r.ok || r.headers.get("X-Nostek-Maint") || (restore && (r.headers.get("Content-Type") || "").indexOf("application/json") < 0)) throw new Error(String(r.status));
+          return r.json();
+        })
         .then(function (d) {
+          if (!d) return;
+          if (restore && d.state === "done") { location.href = restore; return; }
           fails = 0;
           if (d.state === "running") setSteps(d.steps || []); // a finished job swaps in its own card
           var pr = card.querySelector("[data-progress]");
@@ -168,6 +178,11 @@
         })
         .catch(function () {
           fails++;
+          if (restore) { // the panel restarts: keep asking, never reload into a sign-in page without the note
+            if (note) note.textContent = card.getAttribute("data-restarting");
+            timer = setTimeout(poll, 3000);
+            return;
+          }
           if (fails > 5) { setTimeout(function () { location.reload(); }, 5000); return; }
           timer = setTimeout(poll, 1500 * fails);
         });

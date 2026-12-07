@@ -2,21 +2,22 @@
 {{$l := .Lang}}{{$d := .Data}}{{$csrf := .CSRF}}
 {{if .Flash}}<p data-toast class="banner ok" data-anim="card">{{t $l (printf "sbk.done.%s" .Flash)}}</p>{{end}}
 {{if .Error}}<p data-toast class="err" role="alert" data-anim="shake">{{.Error}}</p>{{template "errhelp" .}}{{end}}
-{{with $d.Job}}{{$j := .}}
+{{with $d.Job}}{{$j := .}}{{$rk := or (eq $j.Kind "server-fetch") (eq $j.Kind "server-check") (eq $j.Kind "server-restore")}}{{$sp := "sbk.step"}}{{if $rk}}{{$sp = "rst.step"}}{{end}}
 {{if eq $j.State "running"}}<noscript><meta http-equiv="refresh" content="5"></noscript>{{end}}
-<section class="card wide job job-{{$j.State}}" data-anim="card" id="job"{{if eq $j.State "running"}} data-job="/sites/job/{{$j.ID}}/status" data-job-reload{{end}}>
-  <div class="stat-head"><span><b class="ink">{{t $l "sbk.job"}}</b></span>
+<section class="card wide job job-{{$j.State}}" data-anim="card" id="job"{{if eq $j.State "running"}} data-job="/sites/job/{{$j.ID}}/status" data-job-reload{{if eq $j.Kind "server-restore"}} data-restore="/login?restored=1" data-restarting="{{t $l "rst.restarting"}}"{{end}}{{end}}>
+  <div class="stat-head"><span><b class="ink">{{if $rk}}{{t $l (printf "rst.job.%s" $j.Kind)}}{{else}}{{t $l "sbk.job"}}{{end}}</b></span>
   <span class="job-pill">{{if eq $j.State "running"}}<span class="pill s-run">{{t $l "bak.job.running"}}</span>{{else if eq $j.State "done"}}<span class="pill s-ok" data-anim="pop">{{t $l "bak.job.done"}}</span>{{else}}<span class="pill s-bad">{{t $l "bak.job.failed"}}</span>{{end}}</span></div>
   <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{$d.Percent}}" aria-label="{{t $l "sbk.job"}}"><i data-pct="{{$d.Percent}}"></i></div>
   <ol class="stepper">{{range $d.Steps}}
     <li class="st-{{.State}}" data-step="{{.Key}}">
       <span class="dot" aria-hidden="true"><svg class="ok" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg><svg class="x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg><i class="spin"></i></span>
-      <span class="txt"><span class="now">{{t $l (printf "sbk.step.now.%s" .Key)}}</span><span class="past">{{t $l (printf "sbk.step.%s" .Key)}}</span></span>
+      <span class="txt"><span class="now">{{t $l (printf "%s.now.%s" $sp .Key)}}</span><span class="past">{{t $l (printf "%s.%s" $sp .Key)}}</span></span>
     </li>{{end}}
   </ol>
-  {{if eq $j.State "running"}}<p class="muted job-wait">{{if $j.Progress}}{{$j.Progress}} · {{end}}{{t $l "sbk.job.wait"}} <span class="elapsed" data-elapsed></span></p>{{end}}
-  {{if eq $j.State "done"}}<p data-toast class="banner ok">{{if eq $j.Kind "server-upload"}}{{t $l "sbk.job.sent" $d.Result}}{{else}}{{t $l "sbk.job.made" $d.Result}}{{end}}</p>{{end}}
-  {{if $j.Error}}<p class="banner warn">{{t $l "sbk.job.fail"}}</p>
+  {{if eq $j.State "running"}}<p class="muted job-wait">{{if $j.Progress}}<span data-progress>{{$j.Progress}}</span> · {{end}}{{if eq $j.Kind "server-restore"}}{{t $l "rst.job.wait"}}{{else}}{{t $l "sbk.job.wait"}}{{end}} <span class="elapsed" data-elapsed></span></p>
+  {{if eq $j.Kind "server-restore"}}<p class="banner warn" data-restore-note>{{t $l "rst.job.signin"}}</p>{{end}}{{end}}
+  {{if eq $j.State "done"}}<p data-toast class="banner ok">{{if eq $j.Kind "server-upload"}}{{t $l "sbk.job.sent" $d.Result}}{{else if $rk}}{{t $l (printf "rst.job.done.%s" $j.Kind)}}{{else}}{{t $l "sbk.job.made" $d.Result}}{{end}}</p>{{end}}
+  {{if $j.Error}}<p class="banner warn">{{if $rk}}{{t $l (printf "rst.job.fail.%s" $j.Kind)}}{{else}}{{t $l "sbk.job.fail"}}{{end}}</p>
   <details class="tech"><summary>{{t $l "bak.details"}}</summary><pre class="logs">{{$j.Error}}</pre></details>{{end}}
 </section>
 {{end}}
@@ -45,6 +46,89 @@
   <pre class="logs">sudo bash nostek-install.sh INSTALL --domain {{$d.Host}} --restore /root/nostek-server-….npbk</pre>
   <p class="muted">{{t $l "sbk.move.note"}}</p>
 </article>
+</section>
+{{$rs := $d.Restore}}
+<section class="card wide tone c-rose" data-anim="card" id="restore">
+  <h2><span class="h-ico" aria-hidden="true">{{template "ico-cloud"}}</span>{{t $l "rst.title"}}</h2>
+  <p class="muted">{{t $l "rst.help"}}</p>
+  {{if $rs.Err}}<p class="banner warn">{{t $l "sbk.err"}}</p><details class="tech"><summary>{{t $l "bak.details"}}</summary><pre class="logs">{{$rs.Err}}</pre></details>
+  {{else}}
+  {{with $rs.V.Last}}<div class="rst-last">
+    <p class="{{if and .PanelOK (not (index $rs.LastCounts "failed"))}}banner ok{{else}}banner warn{{end}}">{{if .PanelOK}}{{t $l "rst.last.ok" $rs.LastWhen .Source}}{{else}}{{t $l "rst.last.bad" $rs.LastWhen .Source}}{{end}}
+    {{t $l "rst.last.counts" (index $rs.LastCounts "restored") (index $rs.LastCounts "skipped") (index $rs.LastCounts "failed")}}</p>
+    {{if not .PanelOK}}<p class="muted">{{.PanelMsg}}</p>{{end}}
+    {{if .Sites}}<details class="tech"{{if or (index $rs.LastCounts "failed") (index $rs.LastCounts "skipped")}} open{{end}}><summary>{{t $l "rst.last.sites"}}</summary>
+    <div class="table-wrap"><table class="bak-table"><thead><tr><th>{{t $l "rst.col.site"}}</th><th>{{t $l "rst.col.result"}}</th></tr></thead><tbody>
+    {{range .Sites}}<tr><td><b>{{.Domain}}</b><div class="muted"><code>{{.ID}}</code></div></td><td><span class="pill {{if eq .Result "restored"}}s-ok{{else if eq .Result "failed"}}s-bad{{end}}">{{t $l (printf "rst.result.%s" .Result)}}</span>{{if .Note}}<div class="muted">{{.Note}}</div>{{end}}</td></tr>{{end}}
+    </tbody></table></div></details>{{end}}
+    {{if .Aside}}<p class="muted">{{t $l "rst.last.aside" .Aside}}</p>{{end}}
+  </div>{{end}}
+  {{if $rs.Websites}}<p class="banner warn">{{t $l "rst.block.websites" $rs.V.Sites}}</p>{{end}}
+  <ol class="rst-steps">
+  <li class="{{if $rs.V.File}}rst-done{{end}}"><h3>{{t $l "rst.s1"}}</h3>
+    {{if $rs.V.File}}
+    <p><b>{{$rs.V.File.Source}}</b> · {{$rs.FileSize}} · <span class="muted">{{t $l "rst.file.added" $rs.FileWhen}}</span></p>
+    <form method="post" action="/settings/backup#restore"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="op" value="restore-clear"><button class="ghost danger-text" type="submit" data-confirm="{{t $l "rst.clear.ask"}}">{{t $l "rst.clear"}}</button></form>
+    {{else}}
+    <form method="post" action="/settings/backup/restore" enctype="multipart/form-data" class="form" data-upload>
+      <input type="hidden" name="csrf" value="{{$csrf}}">
+      <label>{{t $l "rst.upload"}}<input type="file" name="file" accept=".npbk" required></label>
+      <div class="row"><button class="primary" type="submit" data-busy="{{t $l "rst.upload.busy"}}">{{t $l "rst.upload.go"}}</button><span class="muted">{{t $l "rst.upload.help"}}</span></div>
+    </form>
+    <p class="muted">{{t $l "rst.or.dest"}}</p>
+    {{if $rs.Dests}}<div class="row">{{range $rs.Dests}}<a class="secondary btn" href="/settings/backup?restore-dest={{.ID}}#restore">{{.Name}}</a> {{end}}</div>
+    {{else}}<p class="muted">{{t $l "rst.dest.none"}}</p>{{end}}
+    {{with $rs.Pick}}<h4>{{t $l "rst.dest.list" .Name}}</h4>
+      {{if $rs.PickErr}}<p class="banner warn">{{t $l "rst.dest.err"}}</p><details class="tech"><summary>{{t $l "bak.details"}}</summary><pre class="logs">{{$rs.PickErr}}</pre></details>
+      {{else if not $rs.PickList}}<p class="muted">{{t $l "rst.dest.empty"}}</p>
+      {{else}}{{$did := .ID}}<div class="table-wrap"><table class="bak-table" data-pager><thead><tr><th>{{t $l "bak.when"}}</th><th class="num">{{t $l "bak.size"}}</th><th></th></tr></thead><tbody>
+      {{range $rs.PickList}}<tr><td><code>{{.Name}}</code></td><td class="num">{{.Human}}</td><td class="bak-acts"><form method="post" action="/settings/backup"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="op" value="restore-fetch"><input type="hidden" name="dest" value="{{$did}}"><input type="hidden" name="name" value="{{.Name}}"><button class="secondary" type="submit" data-busy="{{t $l "rst.fetch.busy"}}">{{t $l "rst.fetch"}}</button></form></td></tr>{{end}}
+      </tbody></table></div>{{end}}
+    {{end}}
+    {{end}}
+  </li>
+  <li class="{{if $rs.V.Checked}}rst-done{{end}}"><h3>{{t $l "rst.s2"}}</h3>
+    {{if $rs.V.Checked}}<p class="banner ok">{{t $l "rst.checked" $rs.UntilWhen}}</p>
+    {{else if $rs.V.File}}
+    <form method="post" action="/settings/backup#restore" class="form" autocomplete="off">
+      <input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="op" value="restore-check">
+      <label>{{t $l "rst.passphrase"}}<input type="password" name="passphrase" minlength="{{$d.Min}}" maxlength="1024" autocomplete="off" required></label>
+      <div class="row"><button class="primary" type="submit" data-busy="{{t $l "rst.check.busy"}}">{{t $l "rst.check"}}</button><span class="muted">{{t $l "rst.check.help"}}</span></div>
+    </form>
+    {{else}}<p class="muted">{{t $l "rst.s2.wait"}}</p>{{end}}
+  </li>
+  <li><h3>{{t $l "rst.s3"}}</h3>
+    {{if and $rs.V.Checked $rs.V.Manifest}}{{$m := $rs.V.Manifest}}
+    <div class="rst-sum">
+      <p><b>{{t $l "rst.sum.what"}}</b> {{t $l "rst.sum.what.v" $rs.MadeWhen $m.Host $m.Panel}}</p>
+      <ul class="plain">
+        <li><span class="pill s-ok">{{t $l "rst.sum.new"}}</span> {{t $l "rst.sum.new.v" $rs.Restore}}</li>
+        <li><span class="pill s-run">{{t $l "rst.sum.changed"}}</span> {{t $l "rst.sum.changed.v" $.User.Email}}</li>
+        {{if $rs.Native}}<li><span class="pill">{{t $l "rst.sum.skipped"}}</span> {{t $l "rst.sum.skipped.v" $rs.Native}}</li>{{end}}
+        <li><span class="pill">{{t $l "rst.sum.deleted"}}</span> {{t $l "rst.sum.deleted.v"}}</li>
+      </ul>
+      <p><b>{{t $l "rst.sum.who"}}</b> {{t $l "rst.sum.who.v"}}</p>
+      <p><b>{{t $l "rst.sum.impact"}}</b> {{t $l "rst.sum.impact.v"}}</p>
+      <p><b>{{t $l "rst.sum.undo"}}</b> {{t $l "rst.sum.undo.v"}}</p>
+    </div>
+    <details class="tech"><summary>{{t $l "rst.details"}}</summary>
+      <div class="table-wrap"><table class="bak-table"><thead><tr><th>{{t $l "rst.col.site"}}</th><th>{{t $l "rst.col.app"}}</th><th>{{t $l "rst.col.plan"}}</th></tr></thead><tbody>
+      {{range $rs.V.Plan}}<tr><td><b>{{.Domain}}</b><div class="muted"><code>{{.ID}}</code></div></td><td>{{.App}} · {{.Engine}}</td><td><span class="pill {{if eq .Action "restore"}}s-ok{{end}}">{{t $l (printf "rst.plan.%s" .Action)}}</span></td></tr>{{end}}
+      </tbody></table></div>
+      {{range $m.Skipped}}<p class="muted">{{t $l "rst.notinbackup" .}}</p>{{end}}
+    </details>
+    {{if $rs.Newer}}<p class="banner warn">{{t $l "rst.block.newer" $m.Panel}}</p>{{end}}
+    {{if $rs.Disk}}<p class="banner warn">{{t $l "rst.block.disk"}}</p>{{end}}
+    <form method="post" action="/settings/backup#restore" class="form" autocomplete="off">
+      <input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="op" value="restore-start">
+      <label class="check"><input type="checkbox" name="understand" value="1" required> {{t $l "rst.understand"}}</label>
+      <label>{{t $l "sbk.password"}}<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="danger" type="submit" data-confirm="{{$rs.Summary}}"{{if or $rs.Websites $rs.Newer $rs.Disk (and $d.Job (eq $d.Job.State "running"))}} disabled{{end}}>{{t $l "rst.go"}}</button>
+    </form>
+    {{else}}<p class="muted">{{t $l "rst.s3.wait"}}</p>{{end}}
+  </li>
+  </ol>
+  {{end}}
 </section>
 {{$p := $d.Plan}}
 <section class="grid pair">

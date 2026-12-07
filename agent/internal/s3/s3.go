@@ -1,5 +1,5 @@
 // Package s3 is a small client for S3-compatible storage (BAK-03), with the Go standard library only: put a file
-// (multipart above one part), list and delete objects under a prefix. Requests are signed with AWS Signature
+// (multipart above one part), get one object, list and delete objects under a prefix. Requests are signed with AWS Signature
 // Version 4 and use path-style addresses (https://endpoint/bucket/key), which every S3-compatible service accepts.
 package s3
 
@@ -377,4 +377,14 @@ func (c *Client) Delete(ctx context.Context, key string) error {
 		return err
 	}
 	return resp.Body.Close()
+}
+
+// Get opens one object for reading (BAK-04: a server backup fetched for a restore). The caller closes the body; the
+// size is the object's length, -1 when the service did not say.
+func (c *Client) Get(ctx context.Context, key string) (io.ReadCloser, int64, error) {
+	resp, err := c.do(ctx, "GET", key, nil, nil, 0, emptyHash(), nil)
+	if err != nil {
+		return nil, 0, err
+	}
+	return resp.Body, resp.ContentLength, nil
 }

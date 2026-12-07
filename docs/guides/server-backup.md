@@ -7,8 +7,9 @@ keywords: backup server, cadangan, pindah server, restore, pulihkan, s3, sftp, f
 # Server backup and moving to a new server
 
 A **server backup** is one file with the whole panel and every website, sealed with a passphrase. Use it to move a
-server to a new VPS, or to keep a full copy before a big change. It is made in the panel and restored by the
-installer on the new server.
+server to a new VPS, or to keep a full copy before a big change. It is made in the panel and restored on the new
+server in one of two ways: **from the panel** (install the panel as usual, create the first admin, then restore;
+v1.72.0) or **from the terminal** (the installer with `--restore`).
 
 ## What is inside
 
@@ -60,9 +61,39 @@ a changed, cut or reordered file is refused when it is read.
 
 When a scheduled backup or one of its copies fails, an alert of the kind **Backup** is sent (Settings → Alerts).
 
-## Restore on a new server
+## Restore from the panel (v1.72.0)
 
-The new server needs what a normal install needs (see [install.md](install.md)): Ubuntu 22.04/24.04, the panel's
+For those who prefer the panel to a terminal. The new server needs a normal install (see [install.md](install.md))
+and **no websites yet**; the panel must be the same release as the old one or newer.
+
+1. Install the panel as usual and create the first admin with the setup link (with its two-step login). This admin
+   is only for the restore: it is replaced by the old server's admins.
+2. Open **Settings → Server backup → Restore a server backup** and bring the file in:
+   - **Upload** the `.npbk` file from your computer (keep the page open while it uploads), or
+   - **from a backup destination**: add the S3 or SFTP destination where the old server copied its backups (Backup
+     destinations on the same page; for SFTP first add this server's public key to the backup server), pick it,
+     then **Fetch** a backup from the list.
+3. Type the passphrase and press **Check**. The whole file is read; nothing changes yet. A wrong passphrase stops
+   here. The passphrase is then kept in the agent's memory only, for 30 minutes, so step 4 does not ask again.
+4. Read the summary: which websites come back (**NEW**), that every admin account, two-step login, setting, alert and
+   API key of this panel is **REPLACED** by the backup's, which native websites are **SKIPPED**, and that nothing is
+   deleted. Tick the box, type your account password and press **Restore the server**, then confirm.
+5. The websites come back one by one (settings, then files and database). Then the panel stops for about a minute,
+   its own database and alert key are moved aside (`panel.db.before-restore-<time>` in the panel's data folder,
+   never deleted), the backup's are put in place, and the panel starts again. When the panel does not come back
+   healthy, its own database is put back by itself and the page says so.
+6. The page opens the **sign-in page** by itself with a note: sign in with an **admin account of the old server**,
+   with its own password and two-step code. The admin made in step 1 no longer exists.
+7. **Settings → Server backup** shows the result per website (`restored`, `skipped`, `failed`); the audit log has a
+   `server.restore` line.
+
+Not possible from the panel: a restore onto a server that already has websites (nothing there is overwritten), and a
+backup made by a newer panel (update this panel first). Backup destinations and the schedule stay as they are on
+this server; they are not part of a server backup.
+
+## Restore from the terminal
+
+The terminal way stays as it was. The new server needs what a normal install needs (see [install.md](install.md)): Ubuntu 22.04/24.04, the panel's
 name pointing to it, ports 80/443/2222 free, and no websites yet.
 
 Download and check the installer as in [install.md](install.md), then:

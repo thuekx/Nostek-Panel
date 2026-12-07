@@ -378,3 +378,9 @@ func open2(pass string, salt []byte, rounds uint32, eph []byte) (cipher.AEAD, er
 	}
 	return gcm(key)
 }
+
+// Looks says whether head (the first bytes of a file) starts like a sealed file of either layout (BAK-04: a file
+// uploaded or fetched for a restore is refused early when it is something else).
+func Looks(head []byte) bool {
+	return len(head) >= len(magic) && (string(head[:len(magic)]) == magic || string(head[:len(magic2)]) == magic2)
+}
