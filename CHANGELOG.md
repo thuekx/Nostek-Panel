@@ -3,6 +3,18 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.73.1] — 2026-12-07
+
+### Fixed
+- **Buttons, text and boxes tidied** (UI-03): the **Remove** button of a firewall rule (Settings → Server security)
+  and of a passkey (Profile) was shown in large text; it now has the size of the other small buttons. The main
+  button of a form no longer stretches across the whole card on a computer screen (for example **Save limits**,
+  **Add rule**, **Move to trash**); on a phone it still fills the width. The list under **Alerts → What to
+  report** keeps each name on one line with its explanation after it, instead of narrow broken columns. The PHP
+  settings of a website line up their four boxes even when one name takes several lines. A tick box inside a form
+  row sits next to its name. Headings in the **Actions** card of a website have room above them, and the malware
+  scan part of **Security** keeps **Save**, **Quarantine** and **Scan now** apart and in line.
+
 ## [1.73.0] — 2026-12-07
 
 ### For programs built on the panel (developers)

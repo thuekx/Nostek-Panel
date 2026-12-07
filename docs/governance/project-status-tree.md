@@ -84,5 +84,6 @@ after AUTH-02
 ├── UPD-04 a release whose panel image is not ready yet waits calmly as "being prepared" ✓ BUILT v1.70.2 2026-12-06
 ├── EXT-05 users looked after by other users (extension point) ◐ BUILT v1.71.0
 ├── BAK-04 restore a server backup from the panel (upload or fetch from S3/SFTP, check, plain summary, restore) next to the terminal --restore ✓ BUILT v1.72.0 2026-12-06
-└── EXT-06 program files in server backups (extension point) ◐ BUILT v1.73.0 2026-12-07
+├── EXT-06 program files in server backups (extension point) ◐ BUILT v1.73.0 2026-12-07
+└── UI-03 buttons, text sizes and boxes tidied ◐ BUILT v1.73.1 2026-12-07
 ```
