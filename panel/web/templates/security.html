@@ -232,7 +232,7 @@
       <option value="daily"{{if and $sch (eq $sch.Every "daily")}} selected{{end}}>{{t $l "sec.sched.daily"}}</option>
       <option value="weekly"{{if and $sch (eq $sch.Every "weekly")}} selected{{end}}>{{t $l "sec.sched.weekly"}}</option></select></label>
     <label class="check"><input type="checkbox" name="quarantine" value="1"{{if and $sch $sch.Quarantine}} checked{{end}}> {{t $l "sec.sched.quarantine"}}</label></div>
-    <button class="secondary" type="submit">{{t $l "settings.save"}}</button> <a href="/settings/quarantine">{{t $l "qr.title"}}</a>
+    <div class="row"><button class="secondary" type="submit">{{t $l "settings.save"}}</button><a class="ghost btn" href="/settings/quarantine">{{t $l "qr.title"}}</a></div>
   </form>
   <form method="post" action="/security/{{$s.ID}}" class="row"><input type="hidden" name="csrf" value="{{$csrf}}"><input type="hidden" name="op" value="scan">
     <button class="primary" type="submit" data-busy="{{t $l "dom.busy"}}"{{if or $d.Err $d.Scanning}} disabled{{end}}>{{if $d.Scanning}}{{t $l "sec.scan.running"}}{{else}}{{t $l "sec.scan.go"}}{{end}}</button></form>

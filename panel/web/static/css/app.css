@@ -662,3 +662,16 @@ pre.notes{white-space:pre-wrap;word-break:break-word;font:13px/1.55 ui-monospace
 .rst-sum p{margin:0}
 .rst-last{margin:10px 0 4px}
 @media (max-width:640px){.rst-steps>li{padding:12px 12px 12px 48px}.rst-steps>li::before{left:10px;top:12px}}
+/* UI-03: tidy buttons, text sizes and boxes */
+details.menu>summary:not([aria-label]){font-size:13px;line-height:1.2;padding:8px 12px}
+.form:not(.row)>button,.form:not(.row)>.btn{align-self:flex-start;min-width:200px}
+@media (max-width:640px){.form:not(.row)>button,.form:not(.row)>.btn{align-self:stretch}}
+label.check:has(> .small){display:block;line-height:1.5;padding-left:22px;text-indent:-22px}
+label.check:has(> .small)>input{display:inline-block;vertical-align:-2px;width:13px;margin:0 9px 0 0}
+label:not(.check):not(.tile):not(.swatch):not(.app-card):has(> input[type="checkbox"]){flex-direction:row;align-items:center;gap:8px;font-size:14px;color:inherit}
+label:not(.check):not(.tile):not(.swatch):not(.app-card):has(> input[type="checkbox"])>input{width:auto;margin:0}
+.row:has(> label:not(.check)) > label:not(.check):has(> input[type="checkbox"]){flex:0 0 auto;min-height:46px}
+#limits .lim-php label{display:flex;flex-direction:column;justify-content:flex-end}
+.card>h2:not(:first-child){margin-top:22px}
+#scan-schedule+form.row{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.form>h3{margin:6px 0 0}
