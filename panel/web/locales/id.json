@@ -1703,6 +1703,7 @@
   "upd.available": "%d rilis baru",
   "upd.preparing": "Rilis baru sedang disiapkan",
   "upd.waiting": "%s sudah terbit dan sedang disiapkan untuk server ini. Rilis ini muncul di sini, siap dipasang, begitu sudah siap; tidak perlu melakukan apa pun. Periksa lagi nanti.",
+  "upd.in": "sudah termasuk di %s",
   "upd.prep": "disiapkan",
   "upd.latest": "Sudah terbaru",
   "upd.check": "Periksa lagi",

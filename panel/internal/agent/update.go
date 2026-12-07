@@ -13,6 +13,7 @@ type Release struct {
 	Published time.Time `json:"published"`
 	Newer     bool      `json:"newer"`
 	Waiting   bool      `json:"waiting,omitempty"` // UPD-04: newer, but its panel image for this server is not ready yet
+	In        string    `json:"in,omitempty"`      // UPD-05: newer, comes with this newer release that can be installed
 }
 
 // UpdateStatus is the updater's last or current run.

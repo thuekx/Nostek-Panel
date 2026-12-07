@@ -385,6 +385,19 @@ func TestUpdateInfoWaiting(t *testing.T) {
 	if v := m.UpdateInfo(ctx, true); waiting(v) != "" || inspects() != 3 {
 		t.Fatalf("check again: %q %d", waiting(v), inspects())
 	}
+	// UPD-05: an older release whose image is missing comes with the newer one that is ready: not waiting, no call
+	m.updr().img = nil
+	h.calls = nil
+	h.fail = "panel:v1.38.0"
+	v = m.UpdateInfo(ctx, true)
+	in := map[string]string{}
+	for _, r := range v.Releases {
+		in[r.Tag] = r.In
+	}
+	if waiting(v) != "" || in["v1.38.0"] != "v1.38.1" || in["v1.38.1"] != "" || in["v1.37.0"] != "" || inspects() != 1 {
+		t.Fatalf("included: %q %v %v", waiting(v), in, h.calls)
+	}
+	h.fail = ""
 	// a running update makes no registry call
 	os.MkdirAll(m.updr().dir(), 0o755)
 	m.updr().img = nil

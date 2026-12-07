@@ -3,6 +3,15 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.73.2] — 2026-12-07
+
+### Fixed
+- **No "being prepared" for a release that comes with a newer one** (UPD-05): on a server whose panel image is
+  built elsewhere, **Settings → Update** could show the newest release ready to install and an older one, published
+  the same day, still as "being prepared", although installing the newest brings the older one's changes too. That
+  older release now reads **included in v…** and only the newest is offered; its notes stay visible. The panel also
+  stops asking the image registry about older releases once a newer one is ready.
+
 ## [1.73.1] — 2026-12-07
 
 ### Fixed

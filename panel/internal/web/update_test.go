@@ -200,4 +200,17 @@ func TestUpdatePageWaiting(t *testing.T) {
 	if !strings.Contains(body, `value="v1.38.2" checked`) || strings.Contains(body, `value="v1.38.1"`) {
 		t.Error("mixed: wrong offer")
 	}
+	// UPD-05: an older release that comes with the ready newer one is not "being prepared" and not offered
+	f.upd.Releases[1].Waiting, f.upd.Releases[1].In = false, "v1.38.2"
+	for _, lang := range []string{"en", "id"} {
+		e.c.PostForm(e.ts.URL+"/lang", url.Values{"lang": {lang}})
+		_, body, _ = e.get(e.c, "/settings/update")
+		if missingKey.MatchString(body) || strings.Contains(body, `id="waiting"`) || strings.Contains(body, `value="v1.38.1"`) ||
+			!strings.Contains(body, "chart numbers") || strings.Contains(body, "s-run") {
+			t.Errorf("%s: included release shown as waiting or offered", lang)
+		}
+	}
+	if !strings.Contains(body, "sudah termasuk di v1.38.2") {
+		t.Error("included text")
+	}
 }
