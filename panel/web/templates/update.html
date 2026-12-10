@@ -58,8 +58,9 @@
 {{end}}
 <section class="card wide tone c-violet" data-anim="card" id="notes">
   <h2>{{t $l "upd.notes"}}</h2>
-  {{if not (or $d.Newer $d.Waiting $d.Older)}}<p class="muted">{{t $l "upd.none"}}</p>{{end}}
+  {{if not (or $d.Newer $d.In $d.Waiting $d.Older)}}<p class="muted">{{t $l "upd.none"}}</p>{{end}}
   <div data-pager="5">{{range $d.Newer}}<details class="tech" open data-pager-item><summary><b>{{.Name}}</b>{{if .When}} <span class="muted">· {{.When}}</span>{{end}} <span class="pill s-info">{{t $l "upd.new"}}</span></summary><pre class="notes">{{.Notes}}</pre></details>{{end}}
+  {{range $d.In}}<details class="tech" data-pager-item><summary><b>{{.Name}}</b>{{if .When}} <span class="muted">· {{.When}}</span>{{end}} <span class="pill s-info">{{t $l "upd.in" .In}}</span></summary><pre class="notes">{{.Notes}}</pre></details>{{end}}
   {{range $d.Waiting}}<details class="tech" data-pager-item><summary><b>{{.Name}}</b>{{if .When}} <span class="muted">· {{.When}}</span>{{end}} <span class="pill s-run">{{t $l "upd.prep"}}</span></summary><pre class="notes">{{.Notes}}</pre></details>{{end}}
   {{range $d.Older}}<details class="tech" data-pager-item><summary><b>{{.Name}}</b>{{if .When}} <span class="muted">· {{.When}}</span>{{end}}</summary><pre class="notes">{{.Notes}}</pre></details>{{end}}</div>
 </section>

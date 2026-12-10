@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -55,6 +56,9 @@ type Release struct {
 	// Waiting (UPD-04): a newer release whose panel image for this server is not readable yet (only on a server
 	// whose panel runs an image built elsewhere). The page offers it once the image is there.
 	Waiting bool `json:"waiting,omitempty"`
+	// In (UPD-05): a newer release whose changes come with a still newer release that can be installed now (that
+	// release's tag). It is not waited for: installing the newer one brings it too.
+	In string `json:"in,omitempty"`
 }
 
 // UpdateStatus is the updater's last (or current) run.
@@ -430,7 +434,7 @@ func (u *updater) imageReadable(ctx context.Context, img, tag string, wait time.
 	return err == nil
 }
 
-// markWaiting (UPD-04) sets Waiting on the newer releases whose panel image this server cannot read yet, so the page
+// markWaiting (UPD-04, UPD-05) sets Waiting on the newer releases whose panel image this server cannot read yet, so the page
 // offers only releases that can be installed. A readable image is remembered; a missing one is asked again after
 // imgRetry or when fresh is set. At most imgMaxChecks registry calls per listing; a release past that stays offered
 // and the start still checks it (UPD-03).
@@ -439,9 +443,19 @@ func (u *updater) markWaiting(ctx context.Context, rel []Release, fresh bool) {
 	if img == "" || err != nil {
 		return
 	}
-	checks := 0
+	// UPD-05: newest first; once a release's image is readable, every older newer release comes with it and needs
+	// no registry call.
+	order := make([]int, 0, len(rel))
 	for i := range rel {
-		if !rel[i].Newer {
+		if rel[i].Newer {
+			order = append(order, i)
+		}
+	}
+	sort.SliceStable(order, func(a, b int) bool { return verNewer(rel[order[a]].Tag, rel[order[b]].Tag) })
+	checks, ready := 0, ""
+	for _, i := range order {
+		if ready != "" {
+			rel[i].In = ready
 			continue
 		}
 		u.mu.Lock()
@@ -449,6 +463,7 @@ func (u *updater) markWaiting(ctx context.Context, rel []Release, fresh bool) {
 		u.mu.Unlock()
 		switch {
 		case seen && c.ok:
+			ready = rel[i].Tag
 			continue
 		case seen && !fresh && time.Since(c.at) < imgRetry:
 			rel[i].Waiting = true
@@ -458,6 +473,9 @@ func (u *updater) markWaiting(ctx context.Context, rel []Release, fresh bool) {
 		}
 		checks++
 		rel[i].Waiting = !u.imageReadable(ctx, img, rel[i].Tag, 15*time.Second)
+		if !rel[i].Waiting {
+			ready = rel[i].Tag
+		}
 	}
 }
 

@@ -1703,6 +1703,7 @@
   "upd.available": "%d new release(s)",
   "upd.preparing": "New release being prepared",
   "upd.waiting": "%s is published and is still being prepared for this server. It appears here, ready to install, as soon as it is ready; nothing to do. Check again later.",
+  "upd.in": "included in %s",
   "upd.prep": "being prepared",
   "upd.latest": "Up to date",
   "upd.check": "Check again",

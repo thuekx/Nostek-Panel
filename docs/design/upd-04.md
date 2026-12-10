@@ -25,3 +25,11 @@ something that only needed time.
 Agent `TestUpdateInfoWaiting` (own build: no call; missing image waits, cached, Check again re-asks only the missing
 one, running update: no call), `TestStartUpdatePanelImage` (new wording). Panel `TestUpdatePageWaiting` (en/id, not
 offered, no error pill, mixed ready + waiting).
+
+## UPD-05 (v1.73.2): releases included in a newer one
+One image of a release carries every earlier release's changes. `markWaiting` now walks the newer releases newest
+first; once one image is readable (known or just checked), every older newer release gets `In` = that tag, is not
+`Waiting` and costs no registry call. The page lists such a release in the notes with the pill "included in v…" and
+does not offer it (installing the newest brings it). Tests: agent `TestUpdateInfoWaiting` (older image missing,
+newer ready: `In` set, one registry call), panel `TestUpdatePageWaiting` (en/id: not waiting, not offered, notes
+shown).
