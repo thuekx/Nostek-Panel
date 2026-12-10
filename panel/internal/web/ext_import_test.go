@@ -131,3 +131,46 @@ POST /v1/imports/` + impID + `/drop`
 		t.Errorf("audit entries for the user: %d", n)
 	}
 }
+
+// EXT-07: a streamed upload reaches only a route marked Upload, after its csrf field was checked.
+func TestExtensionUpload(t *testing.T) {
+	e := newEnv(t)
+	e.withAgent()
+	x := &testExt{}
+	if err := e.srv.SetExtensions(x.extensions()); err != nil {
+		t.Fatal(err)
+	}
+	e.setupAdmin(e.c, "admin@example.test")
+	_, body, _ := e.get(e.c, "/x/hm/hello")
+	tok := csrfRe.FindStringSubmatch(body)[1]
+	if code, _ := e.multipartPost(e.c, "/x/hm/up", [][2]string{{"csrf", tok}, {"@archive", "a.tar.gz=0123456789"}, {"note", "hi"}}); code != 201 {
+		t.Fatalf("upload: %d", code)
+	}
+	for name, fields := range map[string][][2]string{
+		"no csrf":     {{"@archive", "a.tar.gz=0123456789"}},
+		"csrf second": {{"@archive", "a.tar.gz=0123456789"}, {"csrf", tok}},
+		"wrong csrf":  {{"csrf", "nope"}, {"@archive", "a.tar.gz=0123456789"}},
+	} {
+		if code, _ := e.multipartPost(e.c, "/x/hm/up", fields); code != 403 {
+			t.Errorf("%s: %d", name, code)
+		}
+	}
+	if code, _ := e.multipartPost(e.c, "/x/hm/make", [][2]string{{"csrf", tok}, {"email", "c@example.test"}, {"role", "customer"}}); code != 403 {
+		t.Errorf("multipart to a route without Upload: %d", code)
+	}
+	if code, _ := e.multipartPost(e.c, "/x/hm/nothing", [][2]string{{"csrf", tok}}); code != 403 {
+		t.Errorf("multipart to an unknown route: %d", code)
+	}
+	if code, _ := e.multipartPost(e.client(), "/x/hm/up", [][2]string{{"csrf", tok}, {"@archive", "a=b"}}); code != 303 {
+		t.Errorf("upload without sign-in: %d", code)
+	}
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if len(x.uploads) != 1 || x.uploads[0] != "archive=10 note=2" {
+		t.Fatalf("uploads %v", x.uploads)
+	}
+	bad := ext.Extensions{Name: "zz", Routes: []ext.Route{{Pattern: "GET /up", Upload: true, Handler: func(http.ResponseWriter, *http.Request) {}}}}
+	if err := newEnv(t).srv.SetExtensions(bad); err == nil {
+		t.Error("GET upload route accepted")
+	}
+}

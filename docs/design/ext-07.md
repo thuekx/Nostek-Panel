@@ -41,6 +41,12 @@ extension acts for: that user may follow the job page, and the audit log names i
 `CheckCreate` and `OnSite` are not called for websites an extension makes: it decides itself. Ids are checked in the
 panel before the agent is asked.
 
+Uploads: an extension route marked `Upload` (POST only) takes a streamed `multipart/form-data` body. The panel signs
+the user in as for every page, checks the form's first field `csrf` without reading the rest (the panel's own
+uploads work the same way), allows 40 GB and 12 hours, and the handler reads the remaining parts with
+`Host.Upload(r)`, for example to pass the archive part to `NewImport`. A multipart body to any other route, or
+without `csrf` first, answers 403.
+
 ## Not in this step
 DirectAdmin backups, e-mail, DNS zones, cron jobs and certificates of the source (the program says what is left
 behind), and an export of a website for another server.
@@ -49,5 +55,5 @@ behind), and an export of a website for another server.
 Agent: scan of a cPanel account (WordPress main domain, plain PHP addon inside it, static subdomain, a missing
 document root, contact e-mail), plain archives, staging limits and expiry, fill of a plain PHP website (files, folder
 left out, dump loaded without `USE`, before-migrate backup, archive kept), a static website (dump refused), a
-WordPress website (MIG-01 checks, addon folder left out); API routes. Panel: the Host calls, refused ids, who may follow the jobs
+WordPress website (MIG-01 checks, addon folder left out); API routes. Panel: upload routes (csrf first, wrong or missing csrf, a route without Upload, no sign-in), the Host calls, refused ids, who may follow the jobs
 and audit entries.

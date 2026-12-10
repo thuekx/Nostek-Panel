@@ -14,7 +14,8 @@ Nothing new appears in the panel by itself in this release: no new menu or butto
   and static websites and fill each from its folder. WordPress goes through the same import as **Migrate**
   (files, database, table prefix, addresses); a plain PHP or static website gets the folder's files and, when it
   has its own MariaDB database, the chosen dump. Folders of other websites inside a document root can be left out.
-  A before-migrate backup is made first, so every website can be put back. Design:
+  A before-migrate backup is made first, so every website can be put back. Such a program's pages can take a
+  large file as a streamed upload, the way the panel's own **Migrate** page does. Design:
   [ext-07.md](docs/design/ext-07.md).
 
 ## [1.73.2] — 2026-12-07

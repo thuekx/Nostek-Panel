@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"html/template"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"regexp"
 	"slices"
@@ -54,14 +55,53 @@ func (s *Server) SetExtensions(e ext.Extensions) error {
 		}
 	}
 	s.extMux = http.NewServeMux()
+	s.extUploads = map[string]bool{}
 	for _, rt := range s.ext.Routes {
 		method, path, ok := strings.Cut(rt.Pattern, " ")
 		if !ok || (method != http.MethodGet && method != http.MethodPost) || !strings.HasPrefix(path, "/") {
 			return fmt.Errorf("extension route %q: want \"GET /path\" or \"POST /path\"", rt.Pattern)
 		}
+		if rt.Upload && method != http.MethodPost {
+			return fmt.Errorf("extension route %q: an upload route is a POST route", rt.Pattern)
+		}
 		s.extMux.HandleFunc(method+" /x/"+e.Name+path, rt.Handler)
+		if rt.Upload {
+			s.extUploads[method+" /x/"+e.Name+path] = true
+		}
 	}
 	return nil
+}
+
+// extEntry sends a streamed upload to an upload route (EXT-07) and everything else through the usual checks.
+func (s *Server) extEntry(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodPost && strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+		s.needMultipart(s.extUpload)(w, r)
+		return
+	}
+	s.need(true, s.extServe)(w, r)
+}
+
+type extUploadKey struct{}
+
+// extUpload checks the upload's csrf field and serves the upload route with the rest of the form.
+func (s *Server) extUpload(w http.ResponseWriter, r *http.Request) {
+	if s.extMux == nil {
+		s.notFound(w, r)
+		return
+	}
+	h, pat := s.extMux.Handler(r)
+	if pat == "" || !s.extUploads[pat] {
+		http.Error(w, "bad request", http.StatusForbidden)
+		return
+	}
+	long(w, 12*time.Hour)
+	r.Body = http.MaxBytesReader(w, r.Body, maxMigrateBody)
+	mr, ok := s.multipartCSRF(r)
+	if !ok {
+		http.Error(w, "bad request", http.StatusForbidden)
+		return
+	}
+	h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), extUploadKey{}, mr)))
 }
 
 // extServe serves the extension's pages; sign-in, two-factor login and CSRF were checked by need.
@@ -465,6 +505,11 @@ func (h extHost) DropImport(ctx context.Context, id string) error {
 		return errors.New("bad import")
 	}
 	return h.s.ag.DropImport(ctx, id)
+}
+
+func (h extHost) Upload(r *http.Request) (*multipart.Reader, bool) {
+	mr, ok := r.Context().Value(extUploadKey{}).(*multipart.Reader)
+	return mr, ok
 }
 
 func (h extHost) FillSite(ctx context.Context, by ext.User, site string, f ext.ImportFill) (string, error) {
