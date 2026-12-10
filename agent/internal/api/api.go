@@ -121,6 +121,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /v1/sites/{id}/migrate/upload", s.migrateUpload)
 	mux.HandleFunc("POST /v1/sites/{id}/migrate/clear", s.migrateClear)
 	mux.HandleFunc("POST /v1/sites/{id}/migrate", s.migrateStart)
+	mux.HandleFunc("POST /v1/imports", s.importNew)
+	mux.HandleFunc("GET /v1/imports/{imp}", s.importGet)
+	mux.HandleFunc("POST /v1/imports/{imp}/drop", s.importDrop)
+	mux.HandleFunc("POST /v1/sites/{id}/fill", s.siteFill)
 	mux.HandleFunc("POST /v1/sites/{id}/staging", s.stagingStart) // WP-02 wave 2
 	mux.HandleFunc("POST /v1/sites/{id}/staging/push", s.stagingPush)
 	mux.HandleFunc("GET /v1/sites/{id}/domains", s.domains)

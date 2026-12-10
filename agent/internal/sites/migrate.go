@@ -187,6 +187,11 @@ func (m *Manager) MigrateClear(id string) error {
 
 // StartMigrate checks the request and runs the migration as a job.
 func (m *Manager) StartMigrate(id string, req MigrateRequest) (string, error) {
+	return m.startMigrate(id, req, nil)
+}
+
+// startMigrate starts a migration; from, for way "backup" only, picks the dump and folders to leave out (EXT-07).
+func (m *Manager) startMigrate(id string, req MigrateRequest, from *migrateFrom) (string, error) {
 	s, err := m.migrateSite(id)
 	if err != nil {
 		return "", err
@@ -223,6 +228,9 @@ func (m *Manager) StartMigrate(id string, req MigrateRequest) (string, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Hour)
 		defer cancel()
 		mg := &migration{m: m, j: j, s: s}
+		if from != nil {
+			mg.from = *from
+		}
 		defer mg.cleanup()
 		var err error
 		if req.Way == "plugin" {
@@ -264,6 +272,24 @@ type migration struct {
 	tables   int
 	admins   int
 	movedOut []string
+	from     migrateFrom
+}
+
+// migrateFrom narrows a backup migration (EXT-07): the dump to load instead of picking one, and folders of the
+// archive left out (other websites inside this one's folder).
+type migrateFrom struct {
+	dump string
+	skip []string
+}
+
+// skips is true for archive names inside a folder left out.
+func (f migrateFrom) skips(name string) bool {
+	for _, d := range f.skip {
+		if name == d || strings.HasPrefix(name, d+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 func (mg *migration) cleanup() {
@@ -685,6 +711,11 @@ type candidate struct {
 
 // inspect reads the archive once: the WordPress folders, their wp-config.php and the SQL dumps it holds.
 func inspectArchive(p string) (map[string]*candidate, []string, error) {
+	return inspectWith(p, nil)
+}
+
+// inspectWith is inspectArchive that also shows extra every other regular file (EXT-07 scan); r may be read.
+func inspectWith(p string, extra func(name string, e arcEntry, r io.Reader) error) (map[string]*candidate, []string, error) {
 	configs := map[string][]byte{}
 	versions := map[string]string{}
 	var dumps []string
@@ -717,6 +748,8 @@ func inspectArchive(p string) (map[string]*candidate, []string, error) {
 			versions[path.Dir(path.Dir(name))] = v
 		case strings.HasSuffix(base, ".sql") || strings.HasSuffix(base, ".sql.gz"):
 			dumps = append(dumps, name)
+		case extra != nil:
+			return extra(name, e, r)
 		}
 		return nil
 	})
@@ -817,8 +850,8 @@ func (mg *migration) fromBackup(ctx context.Context, link *url.URL, want string)
 	}
 	mg.version = c.version
 	dbFile := filepath.Join(dir, "database")
-	dumpIn := ""
-	if _, err := os.Stat(dbFile); err != nil {
+	dumpIn := mg.from.dump
+	if _, err := os.Stat(dbFile); err != nil && dumpIn == "" {
 		if dumpIn, err = pickDump(dumps, c.config); err != nil {
 			return err
 		}
@@ -849,7 +882,7 @@ func (mg *migration) fromBackup(ctx context.Context, link *url.URL, want string)
 		if dumpIn != "" && name == dumpIn {
 			return copyDump(r, name, mg.dump)
 		}
-		if prefix != "" && !strings.HasPrefix(name, prefix) {
+		if prefix != "" && !strings.HasPrefix(name, prefix) || mg.from.skips(name) {
 			return nil
 		}
 		rel := strings.TrimPrefix(name, prefix)

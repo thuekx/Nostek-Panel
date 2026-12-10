@@ -3,6 +3,20 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.74.0] — 2026-12-11
+
+### For programs built on the panel (developers)
+Nothing new appears in the panel by itself in this release: no new menu or button.
+- **Websites filled from an uploaded archive** (EXT-07): a program built on the panel can now upload one archive
+  (a cPanel full backup, a home folder backup, or any zip, tar or tar.gz of website folders with SQL dumps, up to
+  20 GB, kept one day), read what it holds (each domain of a cPanel backup with its document root, every WordPress
+  folder, plain PHP and static folders, the SQL dumps and the account's contact e-mail), make WordPress, plain PHP
+  and static websites and fill each from its folder. WordPress goes through the same import as **Migrate**
+  (files, database, table prefix, addresses); a plain PHP or static website gets the folder's files and, when it
+  has its own MariaDB database, the chosen dump. Folders of other websites inside a document root can be left out.
+  A before-migrate backup is made first, so every website can be put back. Design:
+  [ext-07.md](docs/design/ext-07.md).
+
 ## [1.73.2] — 2026-12-07
 
 ### Fixed
