@@ -3,6 +3,16 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.73.3] — 2026-12-10
+
+### Fixed
+- **A website page no longer shows itself twice** (LIVE-01): on a website's page, about 15 seconds after it opened,
+  the whole page (menu, tabs and every card) could appear a second time inside the page, under **Resources**, and
+  go away again a few seconds later. The refresh of the Dashboard's live numbers, which runs on every page, picked
+  up the **Live** mark of the website's **Stack** card by mistake and loaded the whole page into it. The Dashboard
+  refresh now only looks for its own part, the Stack card has its own mark, and a whole page is never put into a
+  part of a page.
+
 ## [1.73.2] — 2026-12-07
 
 ### Fixed
