@@ -86,5 +86,6 @@ after AUTH-02
 ├── BAK-04 restore a server backup from the panel (upload or fetch from S3/SFTP, check, plain summary, restore) next to the terminal --restore ● LIVE v1.72.0 (2026-12-07 21:15 WIB)
 ├── EXT-06 program files in server backups (extension point) ◐ BUILT v1.73.0 2026-12-07
 ├── UI-03 buttons, text sizes and boxes tidied ◐ BUILT v1.73.1 2026-12-07
-└── UPD-05 older release "included in" a ready newer one, not "being prepared" ◐ BUILT v1.73.2 2026-12-07
+├── UPD-05 older release "included in" a ready newer one, not "being prepared" ◐ BUILT v1.73.2 2026-12-07
+└── LIVE-01 website page no longer shown twice inside itself ◐ BUILT v1.73.3 2026-12-10
 ```
