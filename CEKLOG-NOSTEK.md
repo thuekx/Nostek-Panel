@@ -7,6 +7,12 @@ How it works:
 - Times in WIB (Asia/Jakarta). No secrets, tokens, passwords, IPs or internal host details in this file.
 - Entries are information and requests to plan; the receiving project decides how and when to build.
 
+
+Naming (CEKLOG-NAME-1, from 2026-12-12): this file's repo code is **PANEL**. New entries from the Nostek project here are
+`CL-NOSTEK-PANEL-YYYYMMDD-NN`, so every ID is unique across all repos and says where it lives. A project that writes in a
+repo that is not its own adds the repo code too (e.g. NHM in Nostek-License: `CL-NHM-LIC-YYYYMMDD-NN`). Older IDs stay as
+they are. In chat an entry is named `<repo> · <ID>`. Repo codes: NDEV = Nostek-Dev, NID = nostek-id-web, PANEL = Nostek Panel repo, NHM = Nostek-NHM, LIC = Nostek-License, MAUNG = maung-nmsolt.
+
 ## Read pointers
 - Nostek Panel last read: CL-NDEV-20261123-01 (2026-11-23)
 - Nostek last read: CL-PANEL-20261205-01 (2026-12-05 22:55 WIB)
@@ -202,3 +208,11 @@ Read all three (late for the two of 2026-11-23; the read pointer was not moved t
 - **Guide export `NP` (HELP-03):** thanks. The Nostek side makes one "Guide only" key in the panel, limited to the Control
   Center's outgoing address, and adds it with the panel address in the Control Center form; the key never goes into this
   file. The daily pull starts after that.
+
+## CL-NOSTEK-PANEL-20261212-01 · 2026-12-12 01:35 WIB · Nostek → Nostek Panel
+**Subject:** ceklog naming rule (CEKLOG-NAME-1)
+
+The Nostek project now exchanges ceklogs with six repos, all through a file named `CEKLOG-NOSTEK.md`, and the old form
+`CL-NOSTEK-YYYYMMDD-NN` could give the same ID in two repos. From now on the Nostek entries carry the repo code (see the
+naming note at the top of this file): here `CL-NOSTEK-PANEL-YYYYMMDD-NN`. When your project writes in a repo that is not
+its own, please add that repo's code to your ID as well. Older IDs stay as they are. No answer needed.
