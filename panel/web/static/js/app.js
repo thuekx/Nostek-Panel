@@ -195,7 +195,7 @@
   function stack() {
     var card = document.querySelector("[data-stack]");
     if (!card) return;
-    var url = card.getAttribute("data-stack"), live = card.querySelector("[data-live]"), fails = 0;
+    var url = card.getAttribute("data-stack"), live = card.querySelector("[data-stack-live]"), fails = 0;
     function set(el, f, v) {
       var x = el.querySelector('[data-f="' + f + '"]');
       if (!x) return;
@@ -219,7 +219,7 @@
       fetch(location.href, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) {
         var next = new DOMParser().parseFromString(html, "text/html").getElementById("stack");
         if (!next) return;
-        card.replaceWith(next); card = next; live = card.querySelector("[data-live]");
+        card.replaceWith(next); card = next; live = card.querySelector("[data-stack-live]");
         all("#stack [data-bar]").forEach(function (el) { el.style.width = (parseInt(el.getAttribute("data-bar"), 10) || 0) + "%"; });
         if (live) live.hidden = false;
       });
@@ -606,15 +606,20 @@
         .then(function (html) { box.innerHTML = html; chartsIn(box, true); })
         .catch(function () { box.removeAttribute("data-load"); });
     });
-    var live = document.querySelector("[data-live]");
-    if (!live) { chartsIn(document, true); return; }
+    // LIVE-01: only the dashboard's own live part, by id. A bare [data-live] also matched the "live" badge of a
+    // website's stack card, whose empty value made the poll fetch the whole page and put it inside the badge.
+    var live = document.getElementById("dash-live");
+    if (!live || !live.getAttribute("data-live")) { chartsIn(document, true); return; }
     chartsIn(document, true);
     var every = (parseInt(live.getAttribute("data-every"), 10) || 15) * 1000, fails = 0;
     function poll() {
       if (document.hidden) { setTimeout(poll, every); return; }
       fetch(live.getAttribute("data-live"), { credentials: "same-origin", cache: "no-store" })
         .then(function (r) { if (!r.ok || r.redirected) throw new Error(String(r.status)); return r.text(); })
-        .then(function (html) { fails = 0; live.innerHTML = html; chartsIn(live, false); })
+        .then(function (html) {
+          if (/<html[\s>]/i.test(html)) throw new Error("page"); // a whole page (sign-in, error) never goes in a part
+          fails = 0; live.innerHTML = html; chartsIn(live, false);
+        })
         .catch(function () {
           fails++;
           var at = live.querySelector("[data-live-at]");
