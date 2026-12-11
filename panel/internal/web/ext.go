@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"regexp"
 	"slices"
@@ -53,14 +55,53 @@ func (s *Server) SetExtensions(e ext.Extensions) error {
 		}
 	}
 	s.extMux = http.NewServeMux()
+	s.extUploads = map[string]bool{}
 	for _, rt := range s.ext.Routes {
 		method, path, ok := strings.Cut(rt.Pattern, " ")
 		if !ok || (method != http.MethodGet && method != http.MethodPost) || !strings.HasPrefix(path, "/") {
 			return fmt.Errorf("extension route %q: want \"GET /path\" or \"POST /path\"", rt.Pattern)
 		}
+		if rt.Upload && method != http.MethodPost {
+			return fmt.Errorf("extension route %q: an upload route is a POST route", rt.Pattern)
+		}
 		s.extMux.HandleFunc(method+" /x/"+e.Name+path, rt.Handler)
+		if rt.Upload {
+			s.extUploads[method+" /x/"+e.Name+path] = true
+		}
 	}
 	return nil
+}
+
+// extEntry sends a streamed upload to an upload route (EXT-07) and everything else through the usual checks.
+func (s *Server) extEntry(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodPost && strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+		s.needMultipart(s.extUpload)(w, r)
+		return
+	}
+	s.need(true, s.extServe)(w, r)
+}
+
+type extUploadKey struct{}
+
+// extUpload checks the upload's csrf field and serves the upload route with the rest of the form.
+func (s *Server) extUpload(w http.ResponseWriter, r *http.Request) {
+	if s.extMux == nil {
+		s.notFound(w, r)
+		return
+	}
+	h, pat := s.extMux.Handler(r)
+	if pat == "" || !s.extUploads[pat] {
+		http.Error(w, "bad request", http.StatusForbidden)
+		return
+	}
+	long(w, 12*time.Hour)
+	r.Body = http.MaxBytesReader(w, r.Body, maxMigrateBody)
+	mr, ok := s.multipartCSRF(r)
+	if !ok {
+		http.Error(w, "bad request", http.StatusForbidden)
+		return
+	}
+	h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), extUploadKey{}, mr)))
 }
 
 // extServe serves the extension's pages; sign-in, two-factor login and CSRF were checked by need.
@@ -362,4 +403,124 @@ func (h extHost) SetSiteGroup(ctx context.Context, site, group string) error {
 		return errors.New("bad website or group")
 	}
 	return h.s.ag.SetSiteGroup(ctx, site, group)
+}
+
+// ---------- EXT-07: websites and imports for extensions
+
+var importRe = regexp.MustCompile(`^[0-9a-f]{16}$`)
+
+// auditBy writes the audit log as by, outside a request (no client address).
+func (h extHost) auditBy(by ext.User, action, detail string) {
+	_ = h.s.st.Audit(by.OrgID, by.ID, by.Email, action, detail, "")
+}
+
+func (h extHost) CreateSite(ctx context.Context, by ext.User, n ext.NewSite) (string, string, error) {
+	if by.ID == 0 {
+		return "", "", errors.New("no user")
+	}
+	c := agent.Create{Domain: strings.ToLower(strings.TrimSpace(n.Domain)), Primary: "domain", Server: n.Server, PHP: n.PHP, Aliases: []string{}}
+	if c.Server == "" {
+		c.Server = "apache"
+	}
+	switch n.App {
+	case "", "wordpress":
+		c.Title, c.AdminEmail = n.Title, n.AdminEmail
+	case "php":
+		c.App, c.Database = "php", n.Database
+		if n.Database {
+			c.DBEngine = "mariadb"
+		}
+	case "static":
+		c.App, c.Server, c.PHP = "static", "nginx", ""
+	default:
+		return "", "", errors.New("an extension makes WordPress, plain PHP or static websites")
+	}
+	if c.App != "static" && c.PHP == "" {
+		cat, err := h.s.ag.Catalog(ctx)
+		if err != nil {
+			return "", "", err
+		}
+		for _, p := range cat.PHP {
+			if p.Default {
+				c.PHP = p.Version
+			}
+		}
+	}
+	if n.Engine == "native" {
+		c.Engine, c.Server = "native", "nginx"
+	}
+	job, site, err := h.s.ag.CreateSite(ctx, c)
+	if err != nil {
+		return "", "", err
+	}
+	h.s.owners.set(job, by.ID)
+	h.auditBy(by, "site.create", site.ID+" "+c.Domain+" "+site.AppName()+" "+c.Server+" php "+c.PHP)
+	return site.ID, job, nil
+}
+
+func (h extHost) Job(ctx context.Context, id string) (ext.Job, error) {
+	if !jobRe.MatchString(id) {
+		return ext.Job{}, errors.New("bad job")
+	}
+	j, err := h.s.ag.Job(ctx, id)
+	if err != nil {
+		return ext.Job{}, err
+	}
+	return ext.Job{ID: j.ID, Kind: j.Kind, Site: j.Site, State: j.State, Steps: j.Steps, Error: j.Error, Progress: j.Progress}, nil
+}
+
+func extImport(v agent.Import) ext.Import {
+	out := ext.Import{ID: v.ID, Size: v.Size, Created: time.Unix(v.Created, 0), State: v.State, Error: v.Error}
+	if v.Scan != nil {
+		sc := &ext.ImportScan{Dumps: v.Scan.Dumps, Email: v.Scan.Email}
+		for _, f := range v.Scan.Sites {
+			sc.Sites = append(sc.Sites, ext.ImportFound{Domain: f.Domain, Root: f.Root, Kind: f.Kind, Version: f.Version, Dump: f.Dump})
+		}
+		out.Scan = sc
+	}
+	return out
+}
+
+func (h extHost) NewImport(ctx context.Context, body io.Reader) (ext.Import, error) {
+	v, err := h.s.ag.NewImport(ctx, body)
+	if err != nil {
+		return ext.Import{}, err
+	}
+	return extImport(v), nil
+}
+
+func (h extHost) Import(ctx context.Context, id string) (ext.Import, error) {
+	if !importRe.MatchString(id) {
+		return ext.Import{}, errors.New("bad import")
+	}
+	v, err := h.s.ag.ImportStatus(ctx, id)
+	if err != nil {
+		return ext.Import{}, err
+	}
+	return extImport(v), nil
+}
+
+func (h extHost) DropImport(ctx context.Context, id string) error {
+	if !importRe.MatchString(id) {
+		return errors.New("bad import")
+	}
+	return h.s.ag.DropImport(ctx, id)
+}
+
+func (h extHost) Upload(r *http.Request) (*multipart.Reader, bool) {
+	mr, ok := r.Context().Value(extUploadKey{}).(*multipart.Reader)
+	return mr, ok
+}
+
+func (h extHost) FillSite(ctx context.Context, by ext.User, site string, f ext.ImportFill) (string, error) {
+	if by.ID == 0 || !siteRe.MatchString(site) || !importRe.MatchString(f.Import) {
+		return "", errors.New("bad user, website or import")
+	}
+	job, err := h.s.ag.FillSite(ctx, site, agent.ImportFill{Import: f.Import, Root: f.Root, Dump: f.Dump, Skip: f.Skip})
+	if err != nil {
+		return "", err
+	}
+	h.s.owners.set(job, by.ID)
+	h.auditBy(by, "site.import", site+" from "+f.Root)
+	return job, nil
 }

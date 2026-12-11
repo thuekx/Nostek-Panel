@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -29,6 +30,7 @@ type testExt struct {
 	// EXT-05: with delegate, role "reseller" makes "customer" users and manages the ones it made
 	delegate bool
 	made     map[int64]int64 // user id -> the user that made it
+	uploads  []string        // EXT-07: the parts each upload got
 }
 
 func (x *testExt) extensions() ext.Extensions {
@@ -68,6 +70,26 @@ func (x *testExt) extensions() ext.Extensions {
 			return nil
 		},
 		Routes: []ext.Route{
+			{Pattern: "POST /up", Upload: true, Handler: func(w http.ResponseWriter, r *http.Request) { // EXT-07
+				mr, ok := x.host.Upload(r)
+				if !ok {
+					http.Error(w, "no upload", 400)
+					return
+				}
+				var got []string
+				for {
+					p, err := mr.NextPart()
+					if err != nil {
+						break
+					}
+					b, _ := io.ReadAll(p)
+					got = append(got, fmt.Sprintf("%s=%d", p.FormName(), len(b)))
+				}
+				x.mu.Lock()
+				x.uploads = append(x.uploads, strings.Join(got, " "))
+				x.mu.Unlock()
+				w.WriteHeader(201)
+			}},
 			{Pattern: "GET /hello", Handler: func(w http.ResponseWriter, r *http.Request) {
 				u, _ := x.host.User(r)
 				body := template.HTML(template.HTMLEscapeString("hello "+u.Email) + `<form method="post" action="/x/hm/make"><input type="hidden" name="csrf" value="` + template.HTMLEscapeString(x.host.CSRF(r)) + `"></form>`)

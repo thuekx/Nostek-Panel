@@ -76,6 +76,7 @@ type fakeAgent struct {
 	imgCalls   int
 	limCalls   []string // RES-01: bodies of the limit changes
 	grpCalls   []string // GRP-01: "method path body" of every group call
+	impCalls   []string // EXT-07: "method path body" of every import call
 	cleans     []string // DISK-01: clean-up bodies
 	diskPaths  []string // DISK-01: drill-down paths asked
 	native     bool     // NATIVE-01: the server has the native engine
@@ -218,6 +219,10 @@ func (f *fakeAgent) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.HasPrefix(r.URL.Path, "/v1/sites/voltix-id/backups") || strings.HasPrefix(r.URL.Path, "/v1/jobs/jbac") {
 		f.backups(w, r, write)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/v1/imports") || r.URL.Path == "/v1/sites/voltix-id/fill" { // EXT-07
+		f.imports(r, write)
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/v1/sites/voltix-id/migrate") || strings.HasPrefix(r.URL.Path, "/v1/jobs/jmig") {

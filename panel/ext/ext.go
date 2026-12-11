@@ -14,6 +14,8 @@ package ext
 import (
 	"context"
 	"html/template"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"time"
 )
@@ -108,6 +110,60 @@ type LimitHits struct {
 	MemoryMax, OOMKills, CPUThrottled, CPUThrottledUsec, TasksMax int64
 }
 
+// NewSite is a website an extension makes with Host.CreateSite (EXT-07).
+type NewSite struct {
+	Domain     string
+	App        string // "wordpress" (or ""), "php" or "static"
+	PHP        string // a PHP version of the panel's list; "" = the panel's default (static: none)
+	Server     string // "apache" or "nginx"; "" = apache (static: always nginx)
+	Engine     string // "" = Docker, "native" (when the server has the native engine)
+	Database   bool   // php: the website gets its own MariaDB database (to load a dump into)
+	Title      string // WordPress: the site title
+	AdminEmail string // WordPress: the first administrator's e-mail
+}
+
+// Job is a panel job: State is running, done or failed; Steps are the steps so far, Error why it failed.
+type Job struct {
+	ID, Kind, Site, State string
+	Steps                 []string
+	Error, Progress       string
+}
+
+// Import is an archive staged with Host.NewImport (EXT-07): a cPanel full backup, a home folder backup, or any zip,
+// tar or tar.gz of website folders with SQL dumps, at most 20 GB, kept one day. State is scanning, ready (Scan is
+// set) or failed (Error says why).
+type Import struct {
+	ID      string
+	Size    int64
+	Created time.Time
+	State   string
+	Error   string
+	Scan    *ImportScan
+}
+
+// ImportScan is what a staged archive holds: its website folders, every SQL dump (.sql, .sql.gz) and, for a cPanel
+// backup, the account's contact e-mail.
+type ImportScan struct {
+	Sites []ImportFound
+	Dumps []string
+	Email string
+}
+
+// ImportFound is one website folder of a staged archive. Domain is set for a cPanel backup's domains (main, addon
+// and sub domains, from its userdata). Kind is wordpress, php, static or empty (a document root without files).
+// Dump is the dump a WordPress folder's wp-config.php names, when the archive has it.
+type ImportFound struct {
+	Domain, Root, Kind, Version, Dump string
+}
+
+// ImportFill fills a website from a staged archive: Root is one of its scan's folders, Dump one of its dumps ("" =
+// none; WordPress takes the one its wp-config.php names), Skip folders inside Root to leave out (other websites'
+// folders, at most 16).
+type ImportFill struct {
+	Import, Root, Dump string
+	Skip               []string
+}
+
 // Host is what an extension may ask of the panel.
 type Host interface {
 	// User is the signed-in user of r (only inside the extension's own pages).
@@ -152,14 +208,43 @@ type Host interface {
 	DeleteGroup(ctx context.Context, name string) error
 	// SetSiteGroup moves a website into a group ("" = none); the website restarts in it.
 	SetSiteGroup(ctx context.Context, site, group string) error
+
+	// CreateSite makes a website for by (EXT-07) and returns its id and the create job. The panel's own checks
+	// apply (domain, PHP version, a free name); CheckCreate and OnSite are not called, the extension decides. by
+	// may follow the job's page, and the audit log names by. A new WordPress website's first administrator password
+	// is not shown: fill the website with FillSite, which brings the old site's users.
+	CreateSite(ctx context.Context, by User, c NewSite) (site, job string, err error)
+	// Job reads a job (a create or fill job).
+	Job(ctx context.Context, id string) (Job, error)
+	// NewImport stages an archive and starts its scan; read the scan with Import. At most 4 archives wait at once.
+	NewImport(ctx context.Context, body io.Reader) (Import, error)
+	// Import reads a staged archive and, once scanned, what it holds.
+	Import(ctx context.Context, id string) (Import, error)
+	// DropImport removes a staged archive (else it goes after a day).
+	DropImport(ctx context.Context, id string) error
+	// Upload is the rest of a streamed upload's form, after the "csrf" field the panel checked (only inside a route
+	// marked Upload).
+	Upload(r *http.Request) (*multipart.Reader, bool)
+	// FillSite fills a ready website from a staged archive and returns the job: a WordPress website through the
+	// WordPress migration (files, database, table prefix, the addresses rewritten to the website's), a plain PHP or
+	// static website by swapping its files for the folder's and loading the dump into its own MariaDB database. A
+	// before-migrate backup is made first, so the website can be put back. The staged archive stays for the next
+	// website. by may follow the job's page, and the audit log names by.
+	FillSite(ctx context.Context, by User, site string, f ImportFill) (string, error)
 }
 
 // Route is an extension page, served at "/x/<name><Path>" for the signed-in users the handler itself accepts.
 // Pattern is a method and a path, e.g. "GET /accounts" or "POST /accounts/{id}". The panel checks sign-in,
 // two-factor login and, for POST, the CSRF field before the handler runs.
+//
+// Upload marks a POST route that takes a streamed multipart/form-data upload (EXT-07), for example an archive of
+// many gigabytes: the form's first field must be "csrf", the panel checks it without reading the rest, allows up to
+// 40 GB and 12 hours, and the handler reads the remaining parts with Host.Upload. A multipart body sent to any other
+// route is refused.
 type Route struct {
 	Pattern string
 	Handler http.HandlerFunc
+	Upload  bool
 }
 
 // Extensions are the extension points. The zero value is the plain panel.

@@ -68,11 +68,12 @@ type Server struct {
 	plugin           []byte     // the Nostek Migrate plugin zip (MIG-01)
 	akey             *alert.Key // seals the alert secrets (OPS-01 wave 2)
 	alerts           alertState
-	alertSync        bool           // tests: send alerts before returning
-	pkCh             challenges     // AUTH-02: passkey ceremonies in progress
-	authFail         *authlog.Log   // SRV-01
-	help             *helpDocs      // HELP-01
-	ext              ext.Extensions // EXT-01
+	alertSync        bool            // tests: send alerts before returning
+	pkCh             challenges      // AUTH-02: passkey ceremonies in progress
+	authFail         *authlog.Log    // SRV-01
+	help             *helpDocs       // HELP-01
+	ext              ext.Extensions  // EXT-01
+	extUploads       map[string]bool // EXT-07: patterns of the extension's upload routes
 	extMux           *http.ServeMux
 }
 
@@ -280,7 +281,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /help", s.need(true, s.helpIndex))             // HELP-01
 	mux.HandleFunc("GET /help/changelog", s.need(true, s.helpChangelog))
 	mux.HandleFunc("GET /help/{slug}", s.helpOpen(s.need(true, s.helpGuide)))
-	mux.HandleFunc("/x/", s.need(true, s.extServe)) // EXT-01: pages of an extension
+	mux.HandleFunc("/x/", s.extEntry) // EXT-01: pages of an extension (EXT-07: streamed uploads)
 	mux.HandleFunc("POST /settings/system", s.need(true, s.systemAction))
 	mux.HandleFunc("GET /settings/quarantine", s.need(true, s.quarantinePage))
 	mux.HandleFunc("POST /settings/quarantine", s.need(true, s.quarantineAction))
