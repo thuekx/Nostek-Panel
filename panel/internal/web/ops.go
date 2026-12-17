@@ -117,6 +117,7 @@ type cronRow struct {
 	NextText string
 	Last     *agent.CronRun
 	LastText string
+	Pick     cronPickView // the schedule in plain words and the edit form's picker (CRON-02)
 }
 
 type cronData struct {
@@ -124,6 +125,7 @@ type cronData struct {
 	V    agent.Cron
 	Err  string
 	Rows []cronRow
+	New  cronPickView
 }
 
 func (s *Server) cronPage(w http.ResponseWriter, r *http.Request) {
@@ -133,14 +135,15 @@ func (s *Server) cronPage(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := s.agentCtx(r, 30*time.Second)
 	defer cancel()
-	d := cronData{Site: site}
+	l := s.lang(r)
+	d := cronData{Site: site, New: s.cronView(l, cronPickDefault())}
 	v, err := s.ag.Cron(ctx, site.ID)
 	if err != nil {
 		d.Err = err.Error()
 	}
 	d.V = v
 	for _, j := range v.Jobs {
-		row := cronRow{CronJob: j, NextText: clock(j.Next)}
+		row := cronRow{CronJob: j, NextText: clock(j.Next), Pick: s.cronView(l, cronParsePick(j.Schedule))}
 		if len(j.Runs) > 0 {
 			row.Last = &j.Runs[0]
 			row.LastText = clock(j.Runs[0].Start)
@@ -167,6 +170,14 @@ func (s *Server) cronAction(w http.ResponseWriter, r *http.Request) {
 	if c.Op == "remove" && f.Get("confirm") != "1" {
 		http.Redirect(w, r, base+"?err="+url.QueryEscape(s.tr.T(s.lang(r), "cron.confirm.need")), http.StatusSeeOther)
 		return
+	}
+	if c.Op == "add" || c.Op == "edit" {
+		sched, ok := cronFromForm(f)
+		if !ok {
+			http.Redirect(w, r, base+"?err="+url.QueryEscape(s.tr.T(s.lang(r), "cron.pick.bad")), http.StatusSeeOther)
+			return
+		}
+		c.Schedule = sched
 	}
 	detail := site.ID + " " + c.Op + " " + c.ID
 	if c.Op == "add" || c.Op == "edit" {

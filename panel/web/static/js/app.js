@@ -795,5 +795,44 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", function () { pagers(); logo(); entrances(); bars(); counters(); dash(); copy(); job(); stack(); confirms(); uploads(); editor(); menus(); busy(); go(); passkeys(); reveal(); eyes(); updater(); toasts(); });
+  // Cron schedule picker (CRON-02): show only the fields of the chosen kind and say the schedule in plain words.
+  function cronpick() {
+    all("[data-cronpick]").forEach(function (box) {
+      var every = box.querySelector("select[name=every]"), say = box.querySelector("[data-cronsay]");
+      if (!every || !say) return;
+      function val(n) { var e = box.querySelector("[name=" + n + "]"); return e ? e.value : ""; }
+      function fmt(t, a) {
+        var i = 0;
+        return (t || "").replace(/%(02)?d|%s/g, function (m) { var v = a[i++]; return m === "%02d" ? ("0" + v).slice(-2) : String(v); });
+      }
+      function draw() {
+        var kind = every.value;
+        Array.prototype.forEach.call(box.querySelectorAll("[data-for]"), function (el) {
+          el.hidden = el.getAttribute("data-for").split(" ").indexOf(kind) < 0;
+        });
+        // A field is sent only when neither it nor a part around it is hidden.
+        Array.prototype.forEach.call(box.querySelectorAll("input, select"), function (i) {
+          if (i !== every) i.disabled = !!i.closest("[hidden]");
+        });
+        var two = function (v) { return ("0" + v).slice(-2); }, time = two(val("hour")) + ":" + two(val("minute")), text = "";
+        if (kind === "minutes") text = val("n_min") === "1" ? fmt(say.dataset.minute, []) : fmt(say.dataset.minutes, [val("n_min")]);
+        else if (kind === "hours") text = val("n_hour") === "1" ? fmt(say.dataset.hourly, [val("minute")]) : fmt(say.dataset.hours, [val("n_hour"), val("minute")]);
+        else if (kind === "daily") text = fmt(say.dataset.daily, [time]);
+        else if (kind === "weekly") {
+          var days = Array.prototype.filter.call(box.querySelectorAll("input[name=day]"), function (c) { return c.checked; })
+            .map(function (c) { var s = c.parentNode.querySelector("span"); return s ? s.textContent : c.value; });
+          text = days.length ? fmt(say.dataset.weekly, [days.join(", "), time]) : "–";
+        } else if (kind === "monthly") {
+          text = fmt(say.dataset.monthly, [val("date"), time]);
+          if (parseInt(val("date"), 10) > 28) text += " " + say.dataset.short;
+        } else text = fmt(say.dataset.custom, [val("schedule").trim() || "…"]);
+        say.textContent = text;
+      }
+      box.addEventListener("change", draw);
+      box.addEventListener("input", draw);
+      draw();
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () { pagers(); logo(); entrances(); bars(); counters(); dash(); copy(); job(); stack(); confirms(); uploads(); editor(); menus(); busy(); go(); cronpick(); passkeys(); reveal(); eyes(); updater(); toasts(); });
 })();
