@@ -88,5 +88,6 @@ after AUTH-02
 ├── UI-03 buttons, text sizes and boxes tidied ◐ BUILT v1.73.1 2026-12-07
 ├── UPD-05 older release "included in" a ready newer one, not "being prepared" ◐ BUILT v1.73.2 2026-12-07
 ├── LIVE-01 website page no longer shown twice inside itself ◐ BUILT v1.73.3 2026-12-10
-└── EXT-07 websites filled from an uploaded archive (cPanel backup, zip, tar) for programs built on the panel (extension point) ◐ BUILT v1.74.0 2026-12-11
+├── EXT-07 websites filled from an uploaded archive (cPanel backup, zip, tar) for programs built on the panel (extension point) ◐ BUILT v1.74.0 2026-12-11
+└── CRON-02 cron jobs scheduled with plain choices (minutes, hours, daily, weekly, monthly, custom) and a plain-language preview in WIB ◐ BUILT v1.76.0 2026-12-18
 ```

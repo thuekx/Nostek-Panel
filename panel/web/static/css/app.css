@@ -675,3 +675,10 @@ label:not(.check):not(.tile):not(.swatch):not(.app-card):has(> input[type="check
 .card>h2:not(:first-child){margin-top:22px}
 #scan-schedule+form.row{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 .form>h3{margin:6px 0 0}
+/* Cron schedule picker (CRON-02) */
+.cronpick{display:flex;flex-direction:column;gap:10px}
+.cronpick [hidden]{display:none!important}
+.cron-days{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0;display:flex;flex-wrap:wrap;gap:6px 16px}
+.cron-days legend{padding:0 4px;font-size:14px}
+.cron-say{margin:0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--line) 35%,transparent)}
+.cron-at select{min-width:96px}
