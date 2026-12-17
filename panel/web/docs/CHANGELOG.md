@@ -3,7 +3,7 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
-## [1.75.0] — 2026-12-18
+## [1.77.0] — 2026-12-18
 
 ### Added
 - **Migrate from a DirectAdmin backup** (EXT-08): **Migrate** way 2 now also takes a DirectAdmin user backup
@@ -14,6 +14,18 @@ MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixe
 - **DirectAdmin backups in the archive import** (EXT-08): the archive import of 1.74.0 also reads DirectAdmin user
   backups (`.tar.gz` or `.tar.zst`): each domain and subdomain with its folder, the database dumps and the user's
   e-mail. Design: [ext-07.md](docs/design/ext-07.md).
+
+## [1.76.0] — 2026-12-18
+
+### Added
+- **Cron jobs scheduled with plain choices** (CRON-02): on a website's **Cron** page, a new or changed job no longer
+  needs the five cron fields. Pick how often it runs: every few minutes (1, 2, 3, 5, 10, 15, 20 or 30), every few
+  hours at a chosen minute, every day, every week on the days you tick, or every month on a date, each at a time in
+  WIB. A line under the choices says in plain words when it will run, for example "Every Monday, Wednesday at
+  03:00", with the time zone, and changes as you pick. Each job's card now shows its schedule in the same words,
+  with the cron fields small below. **Custom** keeps the five cron fields for people who know them; a job whose
+  schedule the choices cannot show (for example 0 3-5 * * *) opens as Custom, so nothing written before changes.
+  On a date after the 28th, months without that date are skipped, and the page says so.
 
 ## [1.74.0] — 2026-12-11
 

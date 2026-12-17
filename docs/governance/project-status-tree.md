@@ -89,5 +89,6 @@ after AUTH-02
 ├── UPD-05 older release "included in" a ready newer one, not "being prepared" ● LIVE v1.73.2 (with v1.74.0 2026-12-12 01:02 WIB)
 ├── LIVE-01 website page no longer shown twice inside itself ● LIVE v1.73.3 (with v1.74.0 2026-12-12 01:02 WIB)
 ├── EXT-07 websites filled from an uploaded archive (cPanel backup, zip, tar) for programs built on the panel (extension point) ● LIVE v1.74.0 (2026-12-12 01:02 WIB)
-└── EXT-08 DirectAdmin backups (.tar.gz, .tar.zst) in Migrate and in the archive import for programs built on the panel ◐ BUILT v1.75.0 2026-12-18
+├── CRON-02 cron jobs scheduled with plain choices (minutes, hours, daily, weekly, monthly, custom) and a plain-language preview in WIB ◐ BUILT v1.76.0 2026-12-18
+└── EXT-08 DirectAdmin backups (.tar.gz, .tar.zst) in Migrate and in the archive import for programs built on the panel ◐ BUILT v1.77.0 2026-12-18
 ```

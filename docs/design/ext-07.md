@@ -47,7 +47,7 @@ uploads work the same way), allows 40 GB and 12 hours, and the handler reads the
 `Host.Upload(r)`, for example to pass the archive part to `NewImport`. A multipart body to any other route, or
 without `csrf` first, answers 403.
 
-## EXT-08: DirectAdmin backups (v1.75.0)
+## EXT-08: DirectAdmin backups (v1.77.0)
 - The MIG-01 reader also reads `.tar.zst` (zstd, as DirectAdmin can write), for **Migrate** way 2 and this scan;
   **Migrate** accepts `.tar.zst` files.
 - The scan reads a DirectAdmin user backup: `backup/<domain>/domain.conf` gives a domain with the folder
