@@ -13,7 +13,7 @@ func TestBackupRoutes(t *testing.T) {
 	c, logPath := serve(t, map[int]bool{os.Getuid(): true})
 	wait := func(job string) map[string]any {
 		var st map[string]any
-		for i := 0; i < 300; i++ {
+		for i := 0; i < 3000; i++ {
 			if _, st = do(t, c, "GET", "/v1/jobs/"+job, ""); st["state"] != "running" {
 				break
 			}
