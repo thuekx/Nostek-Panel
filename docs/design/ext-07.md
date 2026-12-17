@@ -47,8 +47,20 @@ uploads work the same way), allows 40 GB and 12 hours, and the handler reads the
 `Host.Upload(r)`, for example to pass the archive part to `NewImport`. A multipart body to any other route, or
 without `csrf` first, answers 403.
 
+## EXT-08: DirectAdmin backups (v1.75.0)
+- The MIG-01 reader also reads `.tar.zst` (zstd, as DirectAdmin can write), for **Migrate** way 2 and this scan;
+  **Migrate** accepts `.tar.zst` files.
+- The scan reads a DirectAdmin user backup: `backup/<domain>/domain.conf` gives a domain with the folder
+  `domains/<domain>/public_html`; `backup/<domain>/subdomain.list` gives `<sub>.<domain>` with
+  `domains/<domain>/public_html/<sub>`; `email=` of `backup/user.conf` is the contact e-mail; the dumps
+  `backup/<db>.sql` are found as every dump. Domain and subdomain names must be plain host names; a `backup/`
+  folder inside a `domains/` folder (a website's own files) is not read as a domain.
+- Tests: scan of a DirectAdmin account as `.tar.gz` and `.tar.zst` (WordPress main domain, static subdomain inside
+  it, plain PHP second domain, a bad subdomain name, a stray layout inside a website, e-mail, dumps), fill of the
+  WordPress website from the `.tar.zst` with the subdomain folder left out.
+
 ## Not in this step
-DirectAdmin backups, e-mail, DNS zones, cron jobs and certificates of the source (the program says what is left
+E-mail, DNS zones, cron jobs and certificates of the source (the program says what is left
 behind), and an export of a website for another server.
 
 ## Tests

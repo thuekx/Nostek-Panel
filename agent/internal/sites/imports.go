@@ -46,12 +46,12 @@ type ImportView struct {
 type ImportScan struct {
 	Sites []ImportFound `json:"sites"`
 	Dumps []string      `json:"dumps"`
-	Email string        `json:"email,omitempty"` // a cPanel backup's contact e-mail
+	Email string        `json:"email,omitempty"` // a cPanel or DirectAdmin backup's contact e-mail
 }
 
 // ImportFound is one website folder of the archive.
 type ImportFound struct {
-	Domain  string `json:"domain,omitempty"` // a cPanel backup's domain whose document root this is
+	Domain  string `json:"domain,omitempty"` // a cPanel or DirectAdmin backup's domain whose document root this is
 	Root    string `json:"root"`             // the folder inside the archive ("." = the top)
 	Kind    string `json:"kind"`             // wordpress | php | static | empty
 	Version string `json:"version,omitempty"`
@@ -176,13 +176,19 @@ var (
 	homeRootRe = regexp.MustCompile(`^/home[^/]*/[^/]+(/.*)?$`)
 	contactRe  = regexp.MustCompile(`(?m)^CONTACTEMAIL=([^\s,;]{3,254})\s*$`)
 	udLineRe   = regexp.MustCompile(`(?m)^(documentroot|servername):\s*['"]?([^'"\s]+)['"]?\s*$`)
+	// DirectAdmin: backup/<domain>/domain.conf and subdomain.list, backup/user.conf (email=), files in
+	// domains/<domain>/public_html, dumps backup/<db>.sql
+	daConfRe  = regexp.MustCompile(`^(?:(.*)/)?backup/([^/]+)/(domain\.conf|subdomain\.list)$`)
+	daEmailRe = regexp.MustCompile(`(?m)^email=([^\s,;]{3,254})\s*$`)
+	daDomRe   = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$`)
+	daSubRe   = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
 )
 
-// scanArchive finds the website folders of an archive: a cPanel backup's domains with their document roots, every
-// WordPress folder, and otherwise the one folder that holds everything.
+// scanArchive finds the website folders of an archive: a cPanel or DirectAdmin backup's domains with their document
+// roots, every WordPress folder, and otherwise the one folder that holds everything.
 func scanArchive(p string) (*ImportScan, error) {
 	type udom struct{ domain, docroot, base string }
-	var uds []udom
+	var uds, das []udom
 	email := ""
 	fileDirs := map[string]bool{} // folders that hold a file
 	phpDirs := map[string]bool{}
@@ -193,6 +199,35 @@ func scanArchive(p string) (*ImportScan, error) {
 			phpDirs[d] = true
 		}
 		inHome := strings.Contains("/"+name, "/homedir/")
+		if mm := daConfRe.FindStringSubmatch(name); mm != nil && !inHome && e.size < 64<<10 &&
+			!strings.Contains("/"+mm[1]+"/", "/domains/") {
+			base, dom := mm[1], strings.ToLower(mm[2])
+			if base == "" {
+				base = "."
+			}
+			if !daDomRe.MatchString(dom) {
+				return nil
+			}
+			docroot := "domains/" + dom + "/public_html"
+			if mm[3] == "domain.conf" {
+				das = append(das, udom{domain: dom, docroot: docroot, base: base})
+				return nil
+			}
+			body, _ := io.ReadAll(io.LimitReader(r, 64<<10))
+			for _, sub := range strings.Fields(strings.ToLower(string(body))) {
+				if daSubRe.MatchString(sub) {
+					das = append(das, udom{domain: sub + "." + dom, docroot: docroot + "/" + sub, base: base})
+				}
+			}
+			return nil
+		}
+		if email == "" && !inHome && path.Base(name) == "user.conf" && path.Base(path.Dir(name)) == "backup" && e.size < 64<<10 {
+			body, _ := io.ReadAll(io.LimitReader(r, 64<<10))
+			if mm := daEmailRe.FindSubmatch(body); mm != nil {
+				email = string(mm[1])
+			}
+			return nil
+		}
 		if mm := userdataRe.FindStringSubmatch(name); mm != nil && !inHome && e.size < 64<<10 {
 			b := mm[2]
 			if b == "main" || b == "cache" || strings.Contains(b, "_SSL") || strings.Contains(b, ".") && (strings.HasSuffix(b, ".cache") || strings.HasSuffix(b, ".json") || strings.HasSuffix(b, ".yaml")) {
@@ -261,6 +296,20 @@ func scanArchive(p string) (*ImportScan, error) {
 		}
 		root, ok := safeRel(root)
 		if !ok {
+			continue
+		}
+		f := kind(root)
+		f.Domain = u.domain
+		sc.Sites = append(sc.Sites, f)
+		seen[root] = true
+	}
+	for _, u := range das {
+		root := u.docroot
+		if u.base != "." {
+			root = u.base + "/" + root
+		}
+		root, ok := safeRel(root)
+		if !ok || seen[root] {
 			continue
 		}
 		f := kind(root)

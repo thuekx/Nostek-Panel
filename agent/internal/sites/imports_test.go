@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/klauspost/compress/zstd"
 	"github.com/thuekx/nostek-panel/agent/internal/spec"
 )
 
@@ -235,5 +236,87 @@ func TestFillWordPressSiteFromCPanel(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(m.importsDir(), v.ID, "archive")); err != nil {
 		t.Error("the staged archive went away with the migration")
+	}
+}
+
+// daAccount is a DirectAdmin user backup: WordPress on the main domain, a static subdomain inside its public_html, a
+// plain PHP second domain, two dumps and the user's e-mail.
+func daAccount(t *testing.T) []byte {
+	ents := []ent{
+		{name: "backup/", dir: true},
+		{name: "backup/user.conf", body: "bandwidth=unlimited\nemail=contact.mail@example.com\nusername=dauser\n"},
+		{name: "backup/dauser.example.com/domain.conf", body: "domain=dauser.example.com\nphp=ON\n"},
+		{name: "backup/dauser.example.com/subdomain.list", body: "docs\nBad_Name\n"},
+		{name: "backup/shop.example.net/domain.conf", body: "domain=shop.example.net\n"},
+		{name: "backup/dauser_wp.sql", body: oldDump},
+		{name: "backup/dauser_shop.sql", body: "CREATE TABLE `orders` (id int);\n"},
+		{name: "domains/shop.example.net/public_html/index.php", body: "<?php echo 'shop';"},
+		{name: "domains/dauser.example.com/public_html/docs/index.html", body: "<h1>docs</h1>"},
+		// a stray copy of a DirectAdmin layout inside a website is not read as a domain
+		{name: "domains/shop.example.net/public_html/old/backup/evil.example.org/domain.conf", body: "x"},
+	}
+	for _, e := range wpTree("domains/dauser.example.com/public_html", "dauser_wp", "np_") {
+		ents = append(ents, e)
+	}
+	return tarOf(t, ents)
+}
+
+func zst(t *testing.T, b []byte) []byte {
+	var buf bytes.Buffer
+	w, err := zstd.NewWriter(&buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = w.Write(b)
+	_ = w.Close()
+	return buf.Bytes()
+}
+
+func TestScanDirectAdminAccount(t *testing.T) {
+	for name, arc := range map[string][]byte{"tar.gz": gz(daAccount(t)), "tar.zst": zst(t, daAccount(t))} {
+		p := filepath.Join(t.TempDir(), "a")
+		_ = os.WriteFile(p, arc, 0o600)
+		sc, err := scanArchive(p)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		d := "domains/"
+		want := []ImportFound{
+			{Domain: "dauser.example.com", Root: d + "dauser.example.com/public_html", Kind: "wordpress", Version: "6.8.3", Dump: "backup/dauser_wp.sql"},
+			{Domain: "docs.dauser.example.com", Root: d + "dauser.example.com/public_html/docs", Kind: "static"},
+			{Domain: "shop.example.net", Root: d + "shop.example.net/public_html", Kind: "php"},
+		}
+		if len(sc.Sites) != len(want) {
+			t.Fatalf("%s: sites %+v", name, sc.Sites)
+		}
+		for i, w := range want {
+			if sc.Sites[i] != w {
+				t.Errorf("%s: site %d = %+v, want %+v", name, i, sc.Sites[i], w)
+			}
+		}
+		if sc.Email != "contact.mail@example.com" || len(sc.Dumps) != 2 {
+			t.Errorf("%s: email %q dumps %v", name, sc.Email, sc.Dumps)
+		}
+	}
+}
+
+func TestFillWordPressSiteFromDirectAdminZstd(t *testing.T) {
+	m, f, s := migrateSite(t)
+	seen := fakeWPCLI(f, oldSiteWP("https://dauser.example.com"))
+	v := staged(t, m, zst(t, daAccount(t)))
+	if v.State != "ready" {
+		t.Fatalf("%+v", v)
+	}
+	root := "domains/dauser.example.com/public_html"
+	job, err := m.FillSite(s.ID, ImportFill{Import: v.ID, Root: root, Skip: []string{root + "/docs"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if jv := waitJob(t, m, job); jv.State != "done" {
+		t.Fatalf("fill %+v", jv)
+	}
+	checkMoved(t, m, f, s, *seen, "https://dauser.example.com", root)
+	if _, err := os.Stat(filepath.Join(m.wpDir(s.ID), "docs")); err == nil {
+		t.Error("the subdomain's folder was copied into the WordPress website")
 	}
 }

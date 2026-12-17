@@ -243,7 +243,7 @@ func (s *Server) migrateUpload(w http.ResponseWriter, r *http.Request) {
 			switch {
 			case !confirmed:
 				ferr = errors.New(s.tr.T(l, "mig.confirm.need"))
-			case name == "archive" && !(strings.HasSuffix(low, ".tar.gz") || strings.HasSuffix(low, ".tgz") || strings.HasSuffix(low, ".tar") || strings.HasSuffix(low, ".zip")):
+			case name == "archive" && !(strings.HasSuffix(low, ".tar.gz") || strings.HasSuffix(low, ".tgz") || strings.HasSuffix(low, ".tar.zst") || strings.HasSuffix(low, ".tar") || strings.HasSuffix(low, ".zip")):
 				ferr = errors.New(s.tr.T(l, "mig.type.archive"))
 			case name == "database" && !(strings.HasSuffix(low, ".sql") || strings.HasSuffix(low, ".sql.gz")):
 				ferr = errors.New(s.tr.T(l, "mig.type.database"))

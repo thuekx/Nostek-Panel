@@ -84,9 +84,10 @@ after AUTH-02
 ├── UPD-04 a release whose panel image is not ready yet waits calmly as "being prepared" ● LIVE v1.70.2 (with v1.71.0 2026-12-06 22:21 WIB)
 ├── EXT-05 users looked after by other users (extension point) ● LIVE v1.71.0 (2026-12-06 22:21 WIB)
 ├── BAK-04 restore a server backup from the panel (upload or fetch from S3/SFTP, check, plain summary, restore) next to the terminal --restore ● LIVE v1.72.0 (2026-12-07 21:15 WIB)
-├── EXT-06 program files in server backups (extension point) ◐ BUILT v1.73.0 2026-12-07
-├── UI-03 buttons, text sizes and boxes tidied ◐ BUILT v1.73.1 2026-12-07
-├── UPD-05 older release "included in" a ready newer one, not "being prepared" ◐ BUILT v1.73.2 2026-12-07
-├── LIVE-01 website page no longer shown twice inside itself ◐ BUILT v1.73.3 2026-12-10
-└── EXT-07 websites filled from an uploaded archive (cPanel backup, zip, tar) for programs built on the panel (extension point) ◐ BUILT v1.74.0 2026-12-11
+├── EXT-06 program files in server backups (extension point) ● LIVE v1.73.0 (with v1.74.0 2026-12-12 01:02 WIB)
+├── UI-03 buttons, text sizes and boxes tidied ● LIVE v1.73.1 (with v1.74.0 2026-12-12 01:02 WIB)
+├── UPD-05 older release "included in" a ready newer one, not "being prepared" ● LIVE v1.73.2 (with v1.74.0 2026-12-12 01:02 WIB)
+├── LIVE-01 website page no longer shown twice inside itself ● LIVE v1.73.3 (with v1.74.0 2026-12-12 01:02 WIB)
+├── EXT-07 websites filled from an uploaded archive (cPanel backup, zip, tar) for programs built on the panel (extension point) ● LIVE v1.74.0 (2026-12-12 01:02 WIB)
+└── EXT-08 DirectAdmin backups (.tar.gz, .tar.zst) in Migrate and in the archive import for programs built on the panel ◐ BUILT v1.75.0 2026-12-18
 ```

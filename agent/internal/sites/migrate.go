@@ -26,6 +26,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/klauspost/compress/zstd"
 )
 
 const (
@@ -609,7 +611,7 @@ type arcEntry struct {
 	size  int64
 }
 
-// walkArchive reads a zip, tar or tar.gz; a nested homedir.tar (cPanel) is read as part of the stream, its entries
+// walkArchive reads a zip, tar, tar.gz or tar.zst (DirectAdmin); a nested homedir.tar (cPanel) is read as part of the stream, its entries
 // named under <folder>/homedir/.
 func walkArchive(p string, fn func(e arcEntry, r io.Reader) error) error {
 	f, err := os.Open(p)
@@ -665,6 +667,13 @@ func walkArchive(p string, fn func(e arcEntry, r io.Reader) error) error {
 		}
 		defer gz.Close()
 		r = gz
+	} else if n == 4 && bytes.Equal(head, []byte{0x28, 0xb5, 0x2f, 0xfd}) {
+		zr, err := zstd.NewReader(r, zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxWindow(1<<30))
+		if err != nil {
+			return fmt.Errorf("%w: not a valid .tar.zst file", ErrBadInput)
+		}
+		defer zr.Close()
+		r = zr
 	}
 	return walkTar(tar.NewReader(r), "", fn, 0)
 }
@@ -677,7 +686,7 @@ func walkTar(tr *tar.Reader, under string, fn func(e arcEntry, r io.Reader) erro
 		}
 		if err != nil {
 			if depth == 0 && under == "" {
-				return fmt.Errorf("%w: the backup is not a readable zip, tar or tar.gz file (%v)", ErrBadInput, err)
+				return fmt.Errorf("%w: the backup is not a readable zip, tar, tar.gz or tar.zst file (%v)", ErrBadInput, err)
 			}
 			return fmt.Errorf("%w: the backup is damaged: %v", ErrBadInput, err)
 		}

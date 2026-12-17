@@ -74,7 +74,7 @@ func TestMigratePage(t *testing.T) {
 	e.c.PostForm(e.ts.URL+"/lang", url.Values{"lang": {"en"}})
 	f.migJob = jobs[1]
 	_, body, _ := e.get(e.c, "/migrate/voltix-id")
-	for _, want := range []string{"Way 1: the Nostek Migrate plugin", "Way 2: a cPanel backup", `href="/migrate-plugin/nostek-migrate.zip"`, `data-job="/sites/job/jmig000000000001/status"`, "12/340 MB", "Uploaded: backup 300.0 MB", `href="/migrate/voltix-id" aria-current="page"`} {
+	for _, want := range []string{"Way 1: the Nostek Migrate plugin", "Way 2: a cPanel or DirectAdmin backup", `href="/migrate-plugin/nostek-migrate.zip"`, `data-job="/sites/job/jmig000000000001/status"`, "12/340 MB", "Uploaded: backup 300.0 MB", `href="/migrate/voltix-id" aria-current="page"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %q", want)
 		}
