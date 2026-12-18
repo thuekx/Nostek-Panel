@@ -3,6 +3,14 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.78.1] — 2026-12-18
+
+### Fixed
+- **Buttons in a table row are small and on one line** (TBL-BTN-1): **Make live** in the Deploy and Releases lists
+  of a website was a big button that sat lower than **Build log** next to it. Every button in a table row (Make live,
+  Restore and Delete in Trash and in the file manager's recycle bin) now has the same small size as **Build log** and
+  sits on the same line.
+
 ## [1.78.0] — 2026-12-18
 
 ### Added
