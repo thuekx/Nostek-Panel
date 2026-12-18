@@ -674,6 +674,42 @@
     setTimeout(poll, 2000);
   }
 
+  // ENV-02: "Change value" on a row of Environment values opens a small form under that name (only the new value,
+  // the name stays), Cancel closes it again. One row is open at a time. Without JavaScript the link goes to the
+  // "Add a value" form, where saving an existing name also replaces its value.
+  function envEdit() {
+    function close(f) {
+      f.hidden = true;
+      var a = document.querySelector('[data-env-edit][aria-controls="' + f.id + '"]');
+      if (a) a.setAttribute("aria-expanded", "false");
+      var v = f.querySelector('input[name="value"]'); if (v) { v.value = ""; v.type = "password"; }
+    }
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("[data-env-edit]");
+      if (a) {
+        var f = document.getElementById(a.getAttribute("aria-controls"));
+        if (!f) return;
+        e.preventDefault();
+        var wasOpen = !f.hidden;
+        all("form.env-edit").forEach(function (o) { if (!o.hidden) close(o); });
+        if (wasOpen) { a.focus(); return; }
+        f.hidden = false; a.setAttribute("aria-expanded", "true");
+        var v = f.querySelector('input[name="value"]'); if (v) v.focus();
+        return;
+      }
+      var c = e.target.closest && e.target.closest("[data-env-cancel]");
+      if (c && c.form) {
+        var f2 = c.form; close(f2);
+        var a2 = document.querySelector('[data-env-edit][aria-controls="' + f2.id + '"]'); if (a2) a2.focus();
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !e.target.closest) return;
+      var f = e.target.closest("form.env-edit");
+      if (f && !f.hidden) { var c = f.querySelector("[data-env-cancel]"); if (c) c.click(); }
+    });
+  }
+
   // SHOW-PW-1: every password or secret field (licence keys, tokens) gets an eye button to show what was typed and
   // hide it again, so a typo is seen before saving. Fields marked data-no-eye are left alone. The field goes back to
   // hidden when its form is sent, so the browser never keeps it as plain text.
@@ -834,5 +870,5 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", function () { pagers(); logo(); entrances(); bars(); counters(); dash(); copy(); job(); stack(); confirms(); uploads(); editor(); menus(); busy(); go(); cronpick(); passkeys(); reveal(); eyes(); updater(); toasts(); });
+  document.addEventListener("DOMContentLoaded", function () { pagers(); logo(); entrances(); bars(); counters(); dash(); copy(); job(); stack(); confirms(); uploads(); editor(); menus(); envEdit(); busy(); go(); cronpick(); passkeys(); reveal(); eyes(); updater(); toasts(); });
 })();

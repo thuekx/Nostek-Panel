@@ -3,6 +3,19 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.78.0] — 2026-12-18
+
+### Added
+- **Change an environment value without deleting it** (ENV-02): on a Node, Go or Python website, every row of
+  **Environment values** has a **Change value** button. It opens a small form under that name: type the new value
+  and press **Save and restart app**; the name stays, so there is no need to delete the value and add it again.
+  **Cancel** (or Esc) closes it. Values stay hidden as before.
+
+### Changed
+- **Environment values tidied on small screens** (ENV-02): the name, the hidden value and the buttons now sit on one
+  line, and on a phone the buttons go under the name, all at the same height. The add form has its own heading
+  (**Add a value**) and its button is level with the fields. **Delete** asks first and is marked red.
+
 ## [1.77.0] — 2026-12-18
 
 ### Added
