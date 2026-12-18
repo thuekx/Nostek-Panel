@@ -697,3 +697,9 @@ label:not(.check):not(.tile):not(.swatch):not(.app-card):has(> input[type="check
 .env-form{margin-top:8px}
 .form.env-form>button{align-self:end;min-height:46px;min-width:0}
 @media (max-width:640px){.env-acts{margin-left:0;width:100%}.env-dots{display:none}.env-edit>button{flex:1 1 auto}}
+/* TBL-BTN-1: buttons in a table row are the small size of "Build log", on the same line; a form in a cell adds no
+   space above its button (Make live, Restore, Delete in Deploy, Releases and Trash) */
+td form,td .form{margin:0}
+td :is(button,.btn):not(.switch):not(.pw-eye):not(.ghost){padding:8px 12px;font-size:13px;min-height:0;min-width:0;white-space:nowrap}
+td .ghost.btn{white-space:nowrap}
+td .trash-remove input{padding:7px 10px;font-size:13px}
