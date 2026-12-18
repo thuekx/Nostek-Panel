@@ -105,9 +105,16 @@
 <section class="card wide tone c-violet" data-anim="card" id="env">
   <h2>{{t $l "env.title"}}</h2>
   <p class="muted">{{t $l "env.help"}}</p>
-  {{if .Data.Env}}<div class="table-wrap"><table data-pager><tbody>{{range .Data.Env}}
-    <tr><td><code>{{.}}</code></td><td class="muted">••••••</td><td><form method="post" action="/sites/{{$s.ID}}#env" class="form row"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="name" value="{{.}}"><button class="ghost" name="action" value="env-delete" type="submit">{{t $l "env.delete"}}</button></form></td></tr>{{end}}
+  {{if .Data.Env}}<div class="table-wrap"><table class="env-table" data-pager><tbody>{{range .Data.Env}}
+    <tr><td><div class="env-row"><code class="env-k">{{.}}</code><span class="muted env-dots" aria-label="{{t $l "env.hidden"}}" title="{{t $l "env.hidden"}}">••••••</span>
+      <span class="env-acts"><a class="btn ghost" href="#env-add" data-env-edit aria-controls="env-e-{{.}}" aria-expanded="false">{{t $l "env.edit"}}</a>
+      <form method="post" action="/sites/{{$s.ID}}#env" class="form row"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="name" value="{{.}}"><button class="ghost danger-text" name="action" value="env-delete" type="submit" data-confirm="{{t $l "env.delete.ask" .}}">{{t $l "env.delete"}}</button></form></span></div>
+      <form method="post" action="/sites/{{$s.ID}}#env" class="form row env-edit" id="env-e-{{.}}" hidden><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="action" value="env-set"><input type="hidden" name="name" value="{{.}}">
+        <label>{{t $l "env.newvalue" .}}<input name="value" type="password" required autocomplete="new-password" spellcheck="false"></label>
+        <button class="secondary" type="submit">{{t $l "env.save"}}</button><button class="ghost" type="button" data-env-cancel>{{t $l "env.cancel"}}</button>
+      </form></td></tr>{{end}}
   </tbody></table></div>{{else}}<p class="muted">{{t $l "env.none"}}</p>{{end}}
+  <h3 id="env-add">{{t $l "env.add"}}</h3>
   <form method="post" action="/sites/{{$s.ID}}#env" class="form env-form">
     <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="env-set">
     <label>{{t $l "env.name"}}<input name="name" required pattern="[A-Za-z_][A-Za-z0-9_]{0,63}" placeholder="DATABASE_URL" autocapitalize="characters" spellcheck="false" autocomplete="off"></label>

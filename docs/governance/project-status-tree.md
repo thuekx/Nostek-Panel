@@ -90,5 +90,6 @@ after AUTH-02
 ├── LIVE-01 website page no longer shown twice inside itself ● LIVE v1.73.3 (with v1.74.0 2026-12-12 01:02 WIB)
 ├── EXT-07 websites filled from an uploaded archive (cPanel backup, zip, tar) for programs built on the panel (extension point) ● LIVE v1.74.0 (2026-12-12 01:02 WIB)
 ├── CRON-02 cron jobs scheduled with plain choices (minutes, hours, daily, weekly, monthly, custom) and a plain-language preview in WIB ● LIVE v1.76.0 (with v1.77.0 2026-12-18 15:09 WIB)
-└── EXT-08 DirectAdmin backups (.tar.gz, .tar.zst) in Migrate and in the archive import for programs built on the panel ● LIVE v1.77.0 (2026-12-18 15:09 WIB)
+├── EXT-08 DirectAdmin backups (.tar.gz, .tar.zst) in Migrate and in the archive import for programs built on the panel ● LIVE v1.77.0 (2026-12-18 15:09 WIB)
+└── ENV-02 change an environment value in place (Change value button) and a tidy list on phones ◐ BUILT v1.78.0 2026-12-18
 ```

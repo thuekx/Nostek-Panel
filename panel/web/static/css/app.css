@@ -682,3 +682,18 @@ label:not(.check):not(.tile):not(.swatch):not(.app-card):has(> input[type="check
 .cron-days legend{padding:0 4px;font-size:14px}
 .cron-say{margin:0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--line) 35%,transparent)}
 .cron-at select{min-width:96px}
+/* ENV-02: Environment values: name, hidden value and buttons on one line that wraps on a phone, Change value form
+   under the row, the Add form's button level with its fields */
+.env-table td{vertical-align:middle;padding:10px 4px}
+.env-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.env-k{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.env-dots{flex:0 0 auto;letter-spacing:1px}
+.env-acts{display:flex;flex:0 0 auto;gap:8px;align-items:center;margin-left:auto}
+.env-acts form,.env-acts .form{margin:0}
+.env-acts .btn,.env-acts button{white-space:nowrap}
+.env-edit{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.env-edit[hidden]{display:none}
+#env-add{margin-top:18px}
+.env-form{margin-top:8px}
+.form.env-form>button{align-self:end;min-height:46px;min-width:0}
+@media (max-width:640px){.env-acts{margin-left:0;width:100%}.env-dots{display:none}.env-edit>button{flex:1 1 auto}}

@@ -123,8 +123,16 @@ func TestNodePages(t *testing.T) {
 			t.Errorf("rollback %q answered %d", rel, code)
 		}
 	}
-	if !strings.Contains(page, "<code>DATABASE_URL</code>") || !strings.Contains(page, `value="env-set"`) {
+	if !strings.Contains(page, `<code class="env-k">DATABASE_URL</code>`) || !strings.Contains(page, `value="env-set"`) {
 		t.Error("overview lacks environment values")
+	}
+	// ENV-02: every value has a Change value form that keeps the name and asks only for the new value
+	if !strings.Contains(page, `data-env-edit aria-controls="env-e-DATABASE_URL"`) || !strings.Contains(page, `id="env-e-DATABASE_URL" hidden`) ||
+		!strings.Contains(page, `<input type="hidden" name="action" value="env-set"><input type="hidden" name="name" value="DATABASE_URL">`) {
+		t.Error("environment values lack the Change value form")
+	}
+	if !strings.Contains(page, `data-confirm="Delete DATABASE_URL? The app restarts without this value."`) {
+		t.Error("deleting an environment value does not ask first")
 	}
 	e.postWith(e.c, "/sites/voltix-id", url.Values{"action": {"env-set"}, "name": {"SECRET_X"}, "value": {"s3cr3t-value"}}, page)
 	if a := f.actions[len(f.actions)-1]; a != `env {"delete":[],"set":{"SECRET_X":"s3cr3t-value"}}` {
