@@ -58,7 +58,7 @@
   <p class="muted">{{t $l "mig.backup.help"}}</p>
   <form method="post" action="/migrate/{{$s.ID}}/upload" enctype="multipart/form-data" class="form"><input type="hidden" name="csrf" value="{{$csrf}}">
     <label class="check"><input type="checkbox" name="confirm" value="1" required> {{t $l "mig.confirm" $s.Domain}}</label>
-    <label>{{t $l "mig.backup.archive"}}<input type="file" name="archive" accept=".gz,.tgz,.tar,.zip" required></label>
+    <label>{{t $l "mig.backup.archive"}}<input type="file" name="archive" accept=".gz,.tgz,.tar,.zst,.zip" required></label>
     <label>{{t $l "mig.backup.database"}}<input type="file" name="database" accept=".sql,.gz"></label>
     <button class="primary" type="submit" data-busy="{{t $l "mig.upload.busy"}}"{{if or $d.Err $d.Running}} disabled{{end}}>{{t $l "mig.upload"}}</button>
   </form>

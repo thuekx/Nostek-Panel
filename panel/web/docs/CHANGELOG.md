@@ -3,6 +3,18 @@
 All notable changes to Nostek Panel. Versions follow [Semantic Versioning](https://semver.org/):
 MAJOR for changes that need manual steps, MINOR for new features, PATCH for fixes. Dates in WIB.
 
+## [1.77.0] — 2026-12-18
+
+### Added
+- **Migrate from a DirectAdmin backup** (EXT-08): **Migrate** way 2 now also takes a DirectAdmin user backup
+  (in DirectAdmin: Create/Restore Backups), as `.tar.gz` or `.tar.zst`. The WordPress folder of the domain and its
+  database are found the same way as in a cPanel backup.
+
+### For programs built on the panel (developers)
+- **DirectAdmin backups in the archive import** (EXT-08): the archive import of 1.74.0 also reads DirectAdmin user
+  backups (`.tar.gz` or `.tar.zst`): each domain and subdomain with its folder, the database dumps and the user's
+  e-mail. Design: [ext-07.md](docs/design/ext-07.md).
+
 ## [1.76.0] — 2026-12-18
 
 ### Added
